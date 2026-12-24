@@ -2,6 +2,11 @@
 
 **Live demo:** https://smart-parking-management-indol.vercel.app/
 
+**Demo login (Owner):**
+
+- Username: `ridoy_owner`
+- Password: `Sorry Bro 012`
+
 A parking management system for multi-floor parking lots: member registration,
 subscriptions, entry/exit at the gate, packages, payments and refunds — with
 four staff roles (Super Admin, Owner, Manager, Security Guard) controlled by
