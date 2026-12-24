@@ -1,0 +1,31 @@
+{
+  "name": "smart-parking-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Parking Management System - Monorepo",
+  "scripts": {
+    "dev": "bash -c 'trap \"kill 0\" EXIT; npm run backend & npm run frontend & wait'",
+    "frontend": "npm run --prefix apps/frontend start",
+    "frontend:build": "npm run --prefix apps/frontend build",
+    "frontend:test": "npm run --prefix apps/frontend test",
+    "backend": "npm run --prefix apps/backend start",
+    "backend:dev": "npm run --prefix apps/backend dev",
+    "backend:build": "npm run --prefix apps/backend build",
+    "backend:test": "npm run --prefix apps/backend test",
+    "libs:build": "npm run build --workspace=@smart-parking/shared-types",
+    "test": "npm run test --workspace=@smart-parking/shared-types && npm run test --workspace=@smart-parking/backend",
+    "tunnel": "bash scripts/tunnel.sh"
+  },
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=11.0.0"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1",
+    "semver@^7.0.0": "^7.8.6"
+  }
+}

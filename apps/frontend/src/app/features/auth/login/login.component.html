@@ -1,0 +1,234 @@
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand__dots"></div>
+      <div class="login-brand__ring login-brand__ring--outer"></div>
+      <div class="login-brand__ring login-brand__ring--inner"></div>
+
+      <img src="logo.png" alt="Smart Parking Management" class="login-brand__logo" />
+    </div>
+
+    <div class="login-form-panel">
+      <h1 class="login-title">Login</h1>
+
+      @if (errorMessage()) {
+        <div class="login-alert login-alert--error">
+          <span class="material-icons">error_outline</span>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      @if (successMessage()) {
+        <div class="login-alert login-alert--success">
+          <span class="material-icons">check_circle</span>
+          <span>{{ successMessage() }}</span>
+        </div>
+      }
+
+      <form class="login-form" (ngSubmit)="onSubmit()" autocomplete="off">
+        <input type="text" name="fake_email" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input type="password" name="fake_pass" style="display:none" tabindex="-1" autocomplete="new-password" aria-hidden="true" />
+        
+        <div class="form-field">
+          <label for="loginIdentifier">Email or phone</label>
+          <input
+            id="loginIdentifier"
+            type="text"
+            name="emailOrPhone"
+            [ngModel]="emailOrPhone()"
+            (ngModelChange)="emailOrPhone.set($event)"
+            placeholder="Enter your email or phone"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="loginPassword">Password</label>
+          <div class="password-input-wrap">
+            <input
+              id="loginPassword"
+              [type]="showPassword() ? 'text' : 'password'"
+              name="password"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+              placeholder="Enter your password"
+              autocomplete="new-password"
+              required
+            />
+            <button
+              type="button"
+              class="btn-show-toggle"
+              (click)="showPassword.set(!showPassword())"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="login-options">
+          <label class="remember-label">
+            <input
+              type="checkbox"
+              name="rememberMe"
+              [ngModel]="rememberMe()"
+              (ngModelChange)="rememberMe.set($event)"
+            />
+            <span>Remember me</span>
+          </label>
+
+          <button type="button" class="btn-forgot" (click)="onForgotPassword()">
+            Forgot password?
+          </button>
+        </div>
+
+        <button type="submit" class="btn-login" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Logging in...' : 'Log in' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Forgot Password modal: step 1 sends a code to the account Gmail, step 2 resets the password. -->
+  @if (showForgotModal()) {
+    <div class="modal-overlay" (click)="closeForgotPasswordModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-header__title-wrap">
+            <span class="material-icons modal-header__icon">lock_reset</span>
+            <div>
+              <h3 class="modal-title">Forgot Password</h3>
+              <p class="modal-subtitle">
+                {{ forgotStep() === 1 ? 'Step 1 of 2 — get a code on your Gmail' : 'Step 2 of 2 — enter the code and new password' }}
+              </p>
+            </div>
+          </div>
+          <button type="button" class="btn-close-modal" (click)="closeForgotPasswordModal()">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          @if (forgotError()) {
+            <div class="login-alert login-alert--error">
+              <span class="material-icons">error_outline</span>
+              <span>{{ forgotError() }}</span>
+            </div>
+          }
+          @if (forgotInfo()) {
+            <div class="login-alert login-alert--info">
+              <span class="material-icons">mark_email_read</span>
+              <span>{{ forgotInfo() }}</span>
+            </div>
+          }
+
+          @if (forgotStep() === 1) {
+            <form class="forgot-form" (ngSubmit)="sendResetCode()" autocomplete="off">
+              <div class="form-field">
+                <label for="forgotIdentifier">Gmail or username</label>
+                <input
+                  id="forgotIdentifier"
+                  type="text"
+                  name="forgotIdentifier"
+                  [ngModel]="forgotIdentifier()"
+                  (ngModelChange)="forgotIdentifier.set($event)"
+                  placeholder="e.g. you@gmail.com or your username"
+                  autocomplete="username"
+                  required
+                />
+                <p class="field-hint">We will send a 6-digit code to the Gmail saved on your account.</p>
+              </div>
+
+              <div class="modal-actions">
+                <button type="button" class="btn btn--secondary" (click)="closeForgotPasswordModal()">
+                  Cancel
+                </button>
+                <button type="submit" class="btn btn--primary" [disabled]="isSendingCode()">
+                  <span class="material-icons">send</span>
+                  <span>{{ isSendingCode() ? 'Sending...' : 'Send Code' }}</span>
+                </button>
+              </div>
+            </form>
+          } @else {
+            <form class="forgot-form" (ngSubmit)="submitResetPassword()" autocomplete="off">
+              <div class="form-field">
+                <label for="resetCode">6-digit code</label>
+                <input
+                  id="resetCode"
+                  class="code-input"
+                  type="text"
+                  name="resetCode"
+                  [ngModel]="resetCode()"
+                  (ngModelChange)="onResetCodeChange($event)"
+                  placeholder="------"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  required
+                />
+              </div>
+
+              <div class="form-field">
+                <label for="newPassword">New password</label>
+                <div class="password-input-wrap">
+                  <input
+                    id="newPassword"
+                    [type]="showNewPassword() ? 'text' : 'password'"
+                    name="newPassword"
+                    [ngModel]="newPassword()"
+                    (ngModelChange)="newPassword.set($event)"
+                    placeholder="Enter new password"
+                    autocomplete="new-password"
+                    required
+                  />
+                  <button type="button" class="btn-show-toggle" (click)="showNewPassword.set(!showNewPassword())">
+                    {{ showNewPassword() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+                <p class="field-hint">At least 8 characters with uppercase, lowercase, a number and a symbol.</p>
+              </div>
+
+              <div class="form-field">
+                <label for="confirmPassword">Confirm new password</label>
+                <div class="password-input-wrap">
+                  <input
+                    id="confirmPassword"
+                    [type]="showConfirmPassword() ? 'text' : 'password'"
+                    name="confirmPassword"
+                    [ngModel]="confirmPassword()"
+                    (ngModelChange)="confirmPassword.set($event)"
+                    placeholder="Repeat new password"
+                    autocomplete="new-password"
+                    required
+                  />
+                  <button type="button" class="btn-show-toggle" (click)="showConfirmPassword.set(!showConfirmPassword())">
+                    {{ showConfirmPassword() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="forgot-links">
+                <button type="button" class="btn-forgot" (click)="backToForgotStep1()">
+                  Change Gmail or username
+                </button>
+                <button type="button" class="btn-forgot" [disabled]="isSendingCode()" (click)="sendResetCode()">
+                  {{ isSendingCode() ? 'Sending...' : 'Resend code' }}
+                </button>
+              </div>
+
+              <div class="modal-actions">
+                <button type="button" class="btn btn--secondary" (click)="closeForgotPasswordModal()">
+                  Cancel
+                </button>
+                <button type="submit" class="btn btn--primary" [disabled]="isResettingPassword()">
+                  <span class="material-icons">lock_reset</span>
+                  <span>{{ isResettingPassword() ? 'Resetting...' : 'Reset Password' }}</span>
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

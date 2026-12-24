@@ -1,0 +1,478 @@
+<div class="subscriptions-container">
+  <div class="page-header">
+    <div>
+      <h2 class="title">Member Subscriptions &amp; Live Parking Passes</h2>
+      <p class="subtitle">Monitor active passes, automated expiry tracking, and daily pass checkouts</p>
+    </div>
+    <a nz-button nzType="primary" class="aqua-btn" routerLink="/registration">
+      <span class="material-icons btn-icon">add</span> New Vehicle Registration
+    </a>
+  </div>
+
+  <div class="metrics-row">
+    <div class="metric-card" (click)="setPackageFilter('All')" [class.active]="selectedPackage() === 'All'">
+      <span class="metric-val">{{ activePassCount }}</span>
+      <span class="metric-label">Active Passes</span>
+    </div>
+    <div class="metric-card" (click)="setPackageFilter('Monthly')" [class.active]="selectedPackage() === 'Monthly'">
+      <span class="metric-val text-aqua">{{ monthlyActiveCount }}</span>
+      <span class="metric-label">Active Monthly Subscribers</span>
+    </div>
+    <div class="metric-card" (click)="setPackageFilter('Daily')" [class.active]="selectedPackage() === 'Daily'">
+      <span class="metric-val">{{ dailyCount }}</span>
+      <span class="metric-label">Daily Token Passes</span>
+    </div>
+    <div class="metric-card expired-card">
+      <span class="metric-val text-danger">{{ expiredCount }}</span>
+      <span class="metric-label">Expired Packages</span>
+    </div>
+  </div>
+
+  <div class="table-card mb-4">
+    <div class="table-card__header">
+      <div class="header-left">
+        <h3 class="table-title">
+          <span class="material-icons text-aqua">local_parking</span> Active Vehicles &amp; Passes
+        </h3>
+        <span class="badge-count">{{ activeDisplayTotal }} Vehicles</span>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="filter-item">
+          <nz-select [ngModel]="selectedPackage()" (ngModelChange)="setPackageFilter($event)" class="filter-select-pkg">
+            <nz-option nzValue="All" nzLabel="All Packages"></nz-option>
+            <nz-option nzValue="Monthly" nzLabel="Monthly Passes"></nz-option>
+            <nz-option nzValue="Daily" nzLabel="Daily Passes"></nz-option>
+          </nz-select>
+        </div>
+
+        <div class="filter-item">
+          <nz-select [ngModel]="selectedVehicleType()" (ngModelChange)="setVehicleTypeFilter($event)"
+            class="filter-select-type">
+            @for (opt of vehicleFilterOptions; track opt.value) {
+            <nz-option [nzValue]="opt.value" [nzLabel]="opt.label"></nz-option>
+            }
+          </nz-select>
+        </div>
+
+        <div class="search-box">
+          <span class="material-icons search-icon">search</span>
+          <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); activePageIndex = 1; expiredPageIndex = 1"
+            placeholder="Search car, bus, token, plate, monthly..." class="search-input" />
+          @if (searchQuery()) {
+          <button class="clear-search-btn" (click)="searchQuery.set('')" title="Clear search">
+            <span class="material-icons">close</span>
+          </button>
+          }
+          <button class="search-btn" title="Search filter" (click)="activePageIndex = 1">
+            <span class="material-icons">search</span>
+          </button>
+        </div>
+
+        @if (isFilterActive) {
+        <button class="reset-filter-btn" (click)="clearAllFilters()" title="Reset All Filters">
+          <span class="material-icons">restart_alt</span> Reset
+        </button>
+        }
+
+        <button type="button" class="print-filter-btn" (click)="printFilteredSubscriptions()"
+          title="Print Filtered Subscriptions List">
+          <span class="material-icons">print</span> Print ({{ activeDisplayTotal }})
+        </button>
+      </div>
+    </div>
+
+    <nz-table #activeTable [nzData]="paginatedActiveList" [nzBordered]="true" nzSize="middle" [nzFrontPagination]="false"
+      [nzShowPagination]="false" [nzScroll]="{ x: '1130px' }">
+      <thead>
+        <tr>
+          <th nzWidth="65px" nzAlign="center">SL</th>
+          <th nzWidth="120px" nzAlign="center">Token ID</th>
+          <th nzWidth="180px" nzAlign="center">Customer Details</th>
+          <th nzWidth="190px" nzAlign="center">Vehicle &amp; Type</th>
+          <th nzWidth="100px" nzAlign="center">Package</th>
+          <th nzWidth="115px" nzAlign="center">Start Date</th>
+          <th nzWidth="115px" nzAlign="center">End Date</th>
+          <th nzWidth="125px" nzAlign="center">Payment</th>
+          @if (showActiveAction()) {
+          <th nzWidth="120px" nzAlign="center">Action</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (data of activeTable.data; track data.id; let idx = $index) {
+        <tr>
+          <td nzAlign="center">
+            <span class="serial-badge">#{{ displaySerial(data, (activePageIndex - 1) * activePageSize + idx + 1) }}</span>
+          </td>
+          <td nzAlign="center">
+            <span class="token-code">{{ data.token }}</span>
+          </td>
+          <td nzAlign="center">
+            <div class="customer-info">
+              <strong class="cust-name">{{ data.customerName }}</strong>
+              <span class="cust-mobile">{{ data.mobileNumber }}</span>
+            </div>
+          </td>
+          <td nzAlign="center">
+            <strong class="vehicle-plate">{{ data.vehicleNumber }}</strong>
+            <small class="vehicle-sub">
+              {{ data.vehicleType }}{{ data.otherTypeDetail ? ' (' + data.otherTypeDetail + ')' : '' }}
+              @if (data.vehicleModel) { · {{ data.vehicleModel }} }
+            </small>
+          </td>
+          <td nzAlign="center" class="pkg-col-cell">
+            @if (data.packageType === 'Monthly') {
+            <span class="pkg-badge pkg-badge--monthly">Monthly</span>
+            } @else {
+            <span class="pkg-badge pkg-badge--daily">Daily</span>
+            }
+          </td>
+          <td nzAlign="center"><span class="valid-date">{{ formatValidDate(data.startDate) }}</span></td>
+          <td nzAlign="center"><span class="valid-date">{{ formatValidDate(data.endDate) }}</span></td>
+          <td nzAlign="center">
+            <div class="payment-cell">
+              <strong class="payment-amount">৳{{ data.amount }}</strong>
+              <div class="payment-badge">
+                @switch (data.paymentMethod) {
+                @case ('bKash') {
+                <span class="mfs-logo mfs-logo--bkash">bKash</span>
+                }
+                @case ('Nagad') {
+                <span class="mfs-logo mfs-logo--nagad">Nagad</span>
+                }
+                @case ('Rocket') {
+                <span class="mfs-logo mfs-logo--rocket">Rocket</span>
+                }
+                @default {
+                <span class="mfs-logo mfs-logo--cash"><span class="material-icons">payments</span> Cash</span>
+                }
+                }
+              </div>
+            </div>
+          </td>
+          @if (showActiveAction()) {
+          <td nzAlign="center">
+            <button nz-button nzType="default" nzDanger nzSize="small" class="exit-btn" (click)="openExitModal(data)">
+              <span class="material-icons btn-icon-sm">logout</span> Exit
+            </button>
+          </td>
+          }
+        </tr>
+        }
+        @if (filteredActiveList.length === 0) {
+        <tr>
+          <td [attr.colspan]="showActiveAction() ? 9 : 8" class="empty-state">
+            <span class="material-icons">local_parking</span>
+            <p>No active vehicles found.</p>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </nz-table>
+
+    @if (filteredActiveList.length > 0) {
+    <div class="records-pagination">
+      <div class="pagination-info">
+        Showing <strong>{{ (activePageIndex - 1) * activePageSize + 1 }}</strong> -
+        <strong>{{ Math.min(activePageIndex * activePageSize, filteredActiveList.length) }}</strong> of
+        <strong>{{ activeDisplayTotal }}</strong> subscriptions
+        @if (isActiveCapped) {
+          <span>— showing first {{ filteredActiveList.length }} matches; refine the search/filter to see the rest. Print includes all.</span>
+        } @else if (isActivePartiallyLoaded) {
+          <span>— {{ filteredActiveList.length }} loaded so far; go to the last page to load more. Print includes all.</span>
+        }
+      </div>
+
+      <div class="pagination-controls">
+        <button type="button" class="btn-page-nav" [disabled]="activePageIndex === 1"
+          (click)="onActivePageChange(activePageIndex - 1)" title="Previous Page">
+          <span class="material-icons">chevron_left</span>
+          <span>Previous</span>
+        </button>
+
+        <div class="page-numbers-list">
+          @for (p of activePageNumbers; track p) {
+          <button type="button" class="btn-page-num" [class.btn-page-num--active]="activePageIndex === p"
+            (click)="onActivePageChange(p)">
+            {{ p }}
+          </button>
+          }
+        </div>
+
+        <button type="button" class="btn-page-nav" [disabled]="activePageIndex === activeTotalPages"
+          (click)="onActivePageChange(activePageIndex + 1)" title="Next Page">
+          <span>Next</span>
+          <span class="material-icons">chevron_right</span>
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div class="table-card expired-section">
+    <div class="table-card__header">
+      <h3 class="table-title">
+        <span class="material-icons text-danger">history_toggle_off</span> Expired Subscriptions History
+      </h3>
+      <span class="badge-count text-danger">{{ expiredCount }} Expired</span>
+    </div>
+
+    <nz-table #expiredTable [nzData]="paginatedExpiredList" [nzBordered]="true" nzSize="middle"
+      [nzFrontPagination]="false" [nzShowPagination]="false" [nzScroll]="{ x: '1061px' }">
+      <thead>
+        <tr>
+          <th nzWidth="65px" nzAlign="center">SL</th>
+          <th nzWidth="130px" nzAlign="center">Token</th>
+          <th nzWidth="190px" nzAlign="center">Customer</th>
+          <th nzWidth="170px" nzAlign="center">Vehicle</th>
+          <th nzWidth="100px" nzAlign="center">Package</th>
+          <th nzWidth="115px" nzAlign="center">Start Date</th>
+          <th nzWidth="115px" nzAlign="center">End Date</th>
+          <th nzWidth="176px" nzAlign="center" class="action-col-expired">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of expiredTable.data; track item.id; let idx = $index) {
+        <tr class="expired-row">
+          <td nzAlign="center">
+            <span class="serial-badge expired-serial">#{{ displaySerial(item, (expiredPageIndex - 1) * expiredPageSize + idx + 1) }}</span>
+          </td>
+          <td nzAlign="center"><span class="token-code token-muted">{{ item.token }}</span></td>
+          <td nzAlign="center">
+            <div class="customer-info">
+              <strong class="cust-name">{{ item.customerName }}</strong>
+              <span class="cust-mobile">{{ item.mobileNumber }}</span>
+            </div>
+          </td>
+          <td nzAlign="center">
+            <strong class="vehicle-plate">{{ item.vehicleNumber }}</strong>
+            <small class="vehicle-sub">{{ item.vehicleType }}</small>
+          </td>
+          <td nzAlign="center" class="pkg-col-cell">
+            @if (item.packageType === 'Monthly') {
+            <span class="pkg-badge pkg-badge--monthly">Monthly</span>
+            } @else {
+            <span class="pkg-badge pkg-badge--daily">Daily</span>
+            }
+          </td>
+          <td nzAlign="center"><span class="valid-date">{{ formatValidDate(item.startDate) }}</span></td>
+          <td nzAlign="center"><span class="text-danger font-semibold">{{ formatValidDate(item.endDate) }}</span></td>
+          <td nzAlign="center" class="action-col-expired">
+            <div class="action-buttons-group">
+              @if (canRenew()) {
+              <button nz-button nzType="primary" nzSize="small" class="renew-btn" (click)="renewNow(item)">
+                <span class="material-icons btn-icon-sm">autorenew</span> Renew
+              </button>
+              }
+              @if (canExit()) {
+              <button nz-button nzType="default" nzDanger nzSize="small" class="exit-btn" (click)="openExitModal(item)">
+                <span class="material-icons btn-icon-sm">logout</span> Exit
+              </button>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+        @if (filteredExpiredList.length === 0) {
+        <tr>
+          <td colspan="8" class="empty-state">
+            <span class="material-icons text-success">check_circle</span>
+            <p>{{ expiredCount === 0 ? 'No expired subscriptions.' : expiredRegistrations().length === 0 ? 'Expired subscriptions are not loaded yet — go to the last active page to load more.' : 'No expired subscription matches the search/filter.' }}</p>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </nz-table>
+
+    @if (filteredExpiredList.length > 0) {
+    <div class="records-pagination">
+      <div class="pagination-info">
+        Showing <strong>{{ (expiredPageIndex - 1) * expiredPageSize + 1 }}</strong> -
+        <strong>{{ Math.min(expiredPageIndex * expiredPageSize, filteredExpiredList.length) }}</strong> of
+        <strong>{{ expiredDisplayTotal }}</strong> expired subscriptions
+        @if (isExpiredCapped) {
+          <span>— showing first {{ filteredExpiredList.length }} matches; refine the search/filter to see the rest.</span>
+        } @else if (isExpiredPartiallyLoaded) {
+          <span>— {{ filteredExpiredList.length }} loaded so far; go to the last page to load more.</span>
+        }
+      </div>
+
+      <div class="pagination-controls">
+        <button type="button" class="btn-page-nav" [disabled]="expiredPageIndex === 1"
+          (click)="onExpiredPageChange(expiredPageIndex - 1)" title="Previous Page">
+          <span class="material-icons">chevron_left</span>
+          <span>Previous</span>
+        </button>
+
+        <div class="page-numbers-list">
+          @for (p of expiredPageNumbers; track p) {
+          <button type="button" class="btn-page-num" [class.btn-page-num--active]="expiredPageIndex === p"
+            (click)="onExpiredPageChange(p)">
+            {{ p }}
+          </button>
+          }
+        </div>
+
+        <button type="button" class="btn-page-nav" [disabled]="expiredPageIndex === expiredTotalPages"
+          (click)="onExpiredPageChange(expiredPageIndex + 1)" title="Next Page">
+          <span>Next</span>
+          <span class="material-icons">chevron_right</span>
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+
+  <nz-modal [(nzVisible)]="isExitModalVisible" [nzTitle]="modalTitle" [nzContent]="modalContent"
+    [nzFooter]="modalFooter" [nzCentered]="true" nzWidth="520px" nzClassName="exit-modal"
+    (nzOnCancel)="closeExitModal()">
+    <ng-template #modalTitle>
+      <div class="exit-modal-title">
+        <span class="material-icons warning-icon">warning_amber</span>
+        <span>
+          Are you sure you want to exit this vehicle?
+        </span>
+      </div>
+    </ng-template>
+
+    <ng-template #modalContent>
+      @if (vehicleToExit) {
+      <div class="exit-modal-body">
+        <p class="exit-question">
+          Are you sure you want to check this vehicle out of parking?
+        </p>
+
+        <div class="exit-vehicle-summary">
+          <div class="summary-line">
+            <span class="lbl">Vehicle Number</span>
+            <strong class="val highlight-plate">{{ vehicleToExit.vehicleNumber }}</strong>
+          </div>
+          <div class="summary-line">
+            <span class="lbl">Customer Details</span>
+            <span class="val font-semibold">
+              {{ vehicleToExit.customerName }} · {{ vehicleToExit.mobileNumber }}
+            </span>
+          </div>
+          <div class="summary-line">
+            <span class="lbl">Token ID</span>
+            <span class="val token-pill font-mono">{{ vehicleToExit.token }}</span>
+          </div>
+          <div class="summary-line">
+            <span class="lbl">Package Type</span>
+            <nz-tag [nzColor]="vehicleToExit.packageType === 'Monthly' ? 'cyan' : 'orange'" class="pkg-modal-tag">
+              {{ vehicleToExit.packageType }} Pass
+            </nz-tag>
+          </div>
+        </div>
+
+        <p class="exit-consequence">
+          <span class="material-icons info-sm">info</span>
+          <span>
+            @if (vehicleToExit.registrationStatus === 'Expired') {
+            <strong>Expired Exit:</strong> This record will be marked Exited and removed from this list. The record
+            stays in history. An Exited pass cannot be renewed — register the vehicle again.
+            } @else if (vehicleToExit.packageType === 'Daily') {
+            <strong>Daily Exit:</strong> The vehicle will be checked out and this pass will be marked Exited. It can
+            not be renewed after exit — register the vehicle again.
+            } @else {
+            <strong>Monthly Exit:</strong> The vehicle will be checked out and this subscription will be marked
+            Exited — it will not stay active and cannot be renewed. Register the vehicle again.
+            }
+          </span>
+        </p>
+      </div>
+      }
+    </ng-template>
+
+    <ng-template #modalFooter>
+      <div class="exit-modal-footer">
+        <button nz-button nzType="default" class="cancel-btn" (click)="closeExitModal()">
+          Cancel
+        </button>
+        <button nz-button nzType="primary" nzDanger class="remove-btn" (click)="confirmExit()">
+          <span class="material-icons btn-icon-sm">logout</span>
+          Confirm Exit
+        </button>
+      </div>
+    </ng-template>
+  </nz-modal>
+
+  <div class="subscriptions-print-document">
+    <div class="print-doc-header">
+      <div class="print-brand">
+        <h2>Smart Parking Management System</h2>
+        <p class="print-doc-title">Active Member Subscriptions &amp; Parking Passes Audit Report</p>
+      </div>
+      <div class="print-meta-block">
+        <div><strong>Print Date:</strong> {{ currentPrintDate }}</div>
+        <div><strong>Report Type:</strong> Filtered Member Subscriptions</div>
+      </div>
+    </div>
+
+    <div class="print-filter-summary">
+      <div class="print-filter-col">
+        <span><strong>Package Filter:</strong> {{ selectedPackage() === 'All' ? 'All Packages (Monthly & Daily)' :
+          selectedPackage() }}</span>
+        <span><strong>Vehicle Type:</strong> {{ selectedVehicleType() === 'All' ? 'All Vehicles' : selectedVehicleType()
+          }}</span>
+      </div>
+      <div class="print-filter-col print-filter-col--stats">
+        <span><strong>Search Query:</strong> {{ searchQuery().trim() ? ('"' + searchQuery().trim() + '"') : 'None (All)'
+          }}</span>
+        <span><strong>Total Filtered Entries:</strong> {{ printActiveList.length }} entries</span>
+      </div>
+    </div>
+
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th style="width: 32px; text-align: center;">SL</th>
+          <th style="width: 75px;">Token ID</th>
+          <th style="width: 120px;">Customer Name</th>
+          <th style="width: 90px;">Mobile</th>
+          <th style="width: 105px;">Vehicle Plate</th>
+          <th style="width: 70px;">Type</th>
+          <th style="width: 75px; text-align: center;">Package</th>
+          <th style="width: 75px;">Start Date</th>
+          <th style="width: 75px;">End Date</th>
+          <th style="width: 65px; text-align: center;">Payment</th>
+          <th style="width: 65px; text-align: center;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of printActiveList; track item.id; let idx = $index) {
+        <tr>
+          <td style="text-align: center;">#{{ displaySerial(item, idx + 1) }}</td>
+          <td>{{ item.token }}</td>
+          <td><strong>{{ item.customerName }}</strong></td>
+          <td>{{ item.mobileNumber }}</td>
+          <td><strong>{{ item.vehicleNumber }}</strong></td>
+          <td>{{ item.vehicleType === 'Other' && item.otherTypeDetail ? item.otherTypeDetail : item.vehicleType }}</td>
+          <td style="text-align: center;">{{ item.packageType }}</td>
+          <td>{{ formatValidDate(item.startDate) }}</td>
+          <td>{{ formatValidDate(item.endDate) }}</td>
+          <td style="text-align: center;">{{ item.paymentStatus }}</td>
+          <td style="text-align: center;">{{ item.registrationStatus }}</td>
+        </tr>
+        } @empty {
+        <tr>
+          <td colspan="11" style="text-align: center; padding: 20px;">
+            No subscription records found matching the applied filters.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="print-doc-footer">
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <span>Subscriptions In-Charge</span>
+      </div>
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <span>Authorized Signature</span>
+      </div>
+    </div>
+  </div>

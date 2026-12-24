@@ -1,0 +1,1 @@
+{"regions":["iad1"],"functions":{"api/**/*.js":{"includeFiles":"apps/backend/**","maxDuration":60}},"rewrites":[{"source":"/api/(.*)","destination":"/api/index.js?__path=$1"},{"source":"/((?!api/).*)","destination":"/index.html"}]}

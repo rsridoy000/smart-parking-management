@@ -1,0 +1,420 @@
+<div class="sa-dashboard" [class.sa-dashboard--guard]="currentRole() === 'guard'">
+
+  <!-- Hide the empty top row when no top stat card is visible. -->
+  @if (canViewOwners() || canViewManagers() || showTopGuardsCard() || showTopMembersCard()) {
+  <div class="top-stat-grid">
+    @if (canViewOwners()) {
+    <a routerLink="/super-admin/owner-management" class="top-stat-card top-stat-card--owners" title="Manage all Property Owners">
+      <div class="top-stat-card__icon">
+        <span class="material-icons">business</span>
+      </div>
+      <div class="top-stat-card__info">
+        <span class="top-stat-card__label">Total Owners</span>
+        <h3 class="top-stat-card__value">{{ totalOwners() }}</h3>
+      </div>
+    </a>
+    }
+
+    @if (canViewManagers()) {
+    <a [routerLink]="managersLink()" class="top-stat-card top-stat-card--managers"
+      title="Manage all Property Managers">
+      <div class="top-stat-card__icon">
+        <span class="material-icons">manage_accounts</span>
+      </div>
+      <div class="top-stat-card__info">
+        <span class="top-stat-card__label">Total Managers</span>
+        <h3 class="top-stat-card__value">{{ totalManagers() }}</h3>
+      </div>
+    </a>
+    }
+
+    @if (showTopGuardsCard()) {
+    <a [routerLink]="guardsLink()" class="top-stat-card top-stat-card--guards"
+      title="Manage all Security Guards">
+      <div class="top-stat-card__icon">
+        <span class="material-icons">security</span>
+      </div>
+      <div class="top-stat-card__info">
+        <span class="top-stat-card__label">Total Guards</span>
+        <h3 class="top-stat-card__value">{{ totalGuards() }}</h3>
+      </div>
+    </a>
+    }
+
+    @if (showTopMembersCard()) {
+    <a routerLink="/subscriptions" class="top-stat-card top-stat-card--members" title="View all Registered Members">
+      <div class="top-stat-card__icon">
+        <span class="material-icons">people</span>
+      </div>
+      <div class="top-stat-card__info">
+        <span class="top-stat-card__label">Total Members</span>
+        <h3 class="top-stat-card__value">{{ totalMembers() }}</h3>
+      </div>
+    </a>
+    }
+  </div>
+  }
+
+  @if (canViewPayments()) {
+  <div class="collections-banner">
+    <div class="collection-hero-card collection-hero-card--total">
+      <div class="collection-hero-card__icon">
+        <span class="material-icons">account_balance_wallet</span>
+      </div>
+      <div class="collection-hero-card__content">
+        <span class="collection-hero-card__label">Total Collection</span>
+        <h2 class="collection-hero-card__value">{{ displayTotalCollection() }}</h2>
+      </div>
+    </div>
+
+    <div class="collection-hero-card collection-hero-card--today">
+      <div class="collection-hero-card__icon">
+        <span class="material-icons">payments</span>
+      </div>
+      <div class="collection-hero-card__content">
+        <span class="collection-hero-card__label">Today's Collection</span>
+        <h2 class="collection-hero-card__value">{{ displayTodayCollection() }}</h2>
+      </div>
+    </div>
+  </div>
+  }
+
+  <div class="traffic-boxes-row" [class.traffic-boxes-row--5]="showManagerGuardsCard()">
+    @if (canViewEntryExit()) {
+    <a class="traffic-kpi-card traffic-kpi-card--in" routerLink="/entry-exit" [queryParams]="{ filter: 'in' }"
+      title="Click to view today's entered vehicles list in Entry/Exit">
+      <div class="traffic-kpi-card__icon">
+        <span class="material-icons">login</span>
+      </div>
+      <div class="traffic-kpi-card__info">
+        <span class="traffic-kpi-card__label">{{ inCardLabel() }}</span>
+        <h3 class="traffic-kpi-card__value">{{ displayTodayIn() }}</h3>
+      </div>
+    </a>
+    }
+
+    @if (canViewEntryExit()) {
+    <a class="traffic-kpi-card traffic-kpi-card--out" routerLink="/entry-exit" [queryParams]="{ filter: 'out' }"
+      title="Click to view today's exited vehicles list in Entry/Exit">
+      <div class="traffic-kpi-card__icon">
+        <span class="material-icons">logout</span>
+      </div>
+      <div class="traffic-kpi-card__info">
+        <span class="traffic-kpi-card__label">{{ outCardLabel() }}</span>
+        <h3 class="traffic-kpi-card__value">{{ displayTodayOut() }}</h3>
+      </div>
+    </a>
+    }
+
+    @if (canViewParkingSlots()) {
+    <a class="traffic-kpi-card traffic-kpi-card--parked" routerLink="/entry-exit" [queryParams]="{ filter: 'parked' }"
+      title="Click to view currently parked vehicles in Entry/Exit">
+      <div class="traffic-kpi-card__icon">
+        <span class="material-icons">local_parking</span>
+      </div>
+      <div class="traffic-kpi-card__info">
+        <span class="traffic-kpi-card__label">Currently Parked</span>
+        <h3 class="traffic-kpi-card__value">{{ displayCurrentlyParked() }}</h3>
+      </div>
+    </a>
+    }
+
+    @if (canViewSubscriptions()) {
+    <a class="traffic-kpi-card traffic-kpi-card--sub" routerLink="/subscriptions"
+      title="Click to view subscriptions list">
+      <div class="traffic-kpi-card__icon">
+        <span class="material-icons">badge</span>
+      </div>
+      <div class="traffic-kpi-card__info">
+        <span class="traffic-kpi-card__label">{{ subCardLabel() }}</span>
+        <h3 class="traffic-kpi-card__value">{{ displaySubCount() }}</h3>
+      </div>
+    </a>
+    }
+
+    <!-- Guard viewers without the top row keep Total Guards as the fifth KPI card. -->
+    @if (showManagerGuardsCard()) {
+    <a class="traffic-kpi-card traffic-kpi-card--guards" [routerLink]="guardsLink()"
+      title="Manage all Security Guards">
+      <div class="traffic-kpi-card__icon">
+        <span class="material-icons">security</span>
+      </div>
+      <div class="traffic-kpi-card__info">
+        <span class="traffic-kpi-card__label">Total Guards</span>
+        <h3 class="traffic-kpi-card__value">{{ totalGuards() }}</h3>
+      </div>
+    </a>
+    }
+  </div>
+
+  <!-- Guard actions sit above the grid so parking and records boxes align side by side. -->
+  @if (showGuardActions()) {
+  <div class="right-top-subrow">
+    @if (canViewPayments()) {
+    <div class="collection-hero-card collection-hero-card--today" title="Gate collection shift total (read-only)">
+      <div class="collection-hero-card__icon">
+        <span class="material-icons">payments</span>
+      </div>
+      <div class="collection-hero-card__content">
+        <span class="collection-hero-card__label">Today's Collection</span>
+        <h2 class="collection-hero-card__value">{{ displayTodayCollection() }}</h2>
+      </div>
+    </div>
+    }
+
+    <div class="guard-actions-box">
+      <a routerLink="/entry-exit" class="btn btn--primary" title="Go to Gate Entry / Exit">
+        <span class="material-icons">swap_horiz</span>
+        <span>Gate Entry / Exit</span>
+      </a>
+      <a routerLink="/registration" class="btn btn--success" title="Register New Vehicle">
+        <span class="material-icons">person_add</span>
+        <span>New Subscriptions</span>
+      </a>
+    </div>
+  </div>
+  }
+
+  <!-- One shared panel grid for every role: parking/records row, then activity/payment row. -->
+  <div class="panel-grid">
+
+      @if (canViewParkingSlots()) {
+      <div class="dash-card dash-card--parking-status">
+        <div class="dash-card__header">
+          <div class="dash-card__title-group">
+            <span class="material-icons dash-card__icon" style="color:#0891b2">pie_chart</span>
+            <div>
+              <h3>{{ parkingTitle() }}</h3>
+              <p>{{ parkingStatus().total }} {{ parkingSubtitleSuffix() }} &bull; Live occupancy</p>
+            </div>
+          </div>
+          <span class="occupancy-badge">{{ occupiedPercent }}% Occupied</span>
+        </div>
+
+        <div class="donut-vertical-layout">
+          <div class="donut-box">
+            <svg width="170" height="170" viewBox="0 0 170 170" class="donut-svg">
+              <circle cx="85" cy="85" r="60" fill="none" stroke="#f1f5f9" stroke-width="18" />
+              <circle cx="85" cy="85" r="60" fill="none" stroke="#ef4444" stroke-width="18"
+                [attr.stroke-dasharray]="(parkingStatus().occupied / safeTotalSlots * 376.99) + ' ' + (376.99 - (parkingStatus().occupied / safeTotalSlots * 376.99))"
+                stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 85 85)" />
+              <circle cx="85" cy="85" r="60" fill="none" stroke="#10b981" stroke-width="18"
+                [attr.stroke-dasharray]="(parkingStatus().available / safeTotalSlots * 376.99) + ' ' + (376.99 - (parkingStatus().available / safeTotalSlots * 376.99))"
+                [attr.stroke-dashoffset]="-(parkingStatus().occupied / safeTotalSlots * 376.99)"
+                stroke-linecap="round" transform="rotate(-90 85 85)" />
+              <circle cx="85" cy="85" r="60" fill="none" stroke="#cbd5e1" stroke-width="18"
+                [attr.stroke-dasharray]="(parkingStatus().maintenance / safeTotalSlots * 376.99) + ' ' + (376.99 - (parkingStatus().maintenance / safeTotalSlots * 376.99))"
+                [attr.stroke-dashoffset]="-((parkingStatus().occupied + parkingStatus().available) / safeTotalSlots * 376.99)"
+                stroke-linecap="round" transform="rotate(-90 85 85)" />
+              <circle cx="85" cy="85" r="60" fill="none" stroke="#eab308" stroke-width="18"
+                [attr.stroke-dasharray]="(parkingStatus().reserved / safeTotalSlots * 376.99) + ' ' + (376.99 - (parkingStatus().reserved / safeTotalSlots * 376.99))"
+                [attr.stroke-dashoffset]="-((parkingStatus().occupied + parkingStatus().available + parkingStatus().maintenance) / safeTotalSlots * 376.99)"
+                stroke-linecap="round" transform="rotate(-90 85 85)" />
+            </svg>
+            <div class="donut-center">
+              <span class="donut-pct">{{ occupiedPercent }}%</span>
+              <span class="donut-lbl">Occupied</span>
+            </div>
+          </div>
+
+          <div class="slot-legend-vertical">
+            <div class="slot-leg-item slot-leg-item--teal">
+              <div class="slot-leg-item__indicator"></div>
+              <div class="slot-leg-item__info">
+                <span>Occupied</span>
+                <strong>{{ parkingStatus().occupied }}</strong>
+              </div>
+            </div>
+            <div class="slot-leg-item slot-leg-item--green">
+              <div class="slot-leg-item__indicator"></div>
+              <div class="slot-leg-item__info">
+                <span>Available</span>
+                <strong>{{ parkingStatus().available }}</strong>
+              </div>
+            </div>
+            <div class="slot-leg-item slot-leg-item--orange">
+              <div class="slot-leg-item__indicator"></div>
+              <div class="slot-leg-item__info">
+                <span>Maintenance</span>
+                <strong>{{ parkingStatus().maintenance }}</strong>
+              </div>
+            </div>
+            <div class="slot-leg-item slot-leg-item--yellow">
+              <div class="slot-leg-item__indicator"></div>
+              <div class="slot-leg-item__info">
+                <span>Reserved</span>
+                <strong>{{ parkingStatus().reserved }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+
+      @if (canViewEntryExit()) {
+      <div class="dash-card" id="todays-records">
+        <div class="dash-card__header">
+          <div class="dash-card__title-group">
+            <span class="material-icons dash-card__icon" style="color:#10b981">table_view</span>
+            <div>
+              <h3>Today's Records &amp; Parked</h3>
+              <p>Live in/out vehicle log &bull; Click any top box or chip to filter</p>
+            </div>
+          </div>
+          <a routerLink="/records" class="btn-link">View All Records &rarr;</a>
+        </div>
+
+        <div class="records-filter-chips">
+          <button class="rchip" [class.rchip--active]="recordsFilter() === 'all'"
+            (click)="setRecordsFilter('all')">All</button>
+          <button class="rchip" [class.rchip--active]="recordsFilter() === 'in'"
+            (click)="setRecordsFilter('in')">{{ inFilterLabel() }}</button>
+          <button class="rchip" [class.rchip--active]="recordsFilter() === 'out'"
+            (click)="setRecordsFilter('out')">{{ outFilterLabel() }}</button>
+          <button class="rchip" [class.rchip--active]="recordsFilter() === 'parked'"
+            (click)="setRecordsFilter('parked')">Parked</button>
+          <button class="rchip" [class.rchip--active]="recordsFilter() === 'subscription'"
+            (click)="setRecordsFilter('subscription')">Subscriptions</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Member / Driver</th>
+                <th>Slot</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (record of filteredTodayRecords(); track record.id || record.vehicle) {
+              <tr [class.row-exited]="record.status === 'Exited'">
+                <td class="vehicle-col">{{ record.vehicle }}</td>
+                <td>
+                  <div class="member-cell">
+                    <span class="avatar-xs" [style.background-color]="record.ownerColor">{{ record.ownerInitials
+                      }}</span>
+                    <span>{{ record.ownerName }}</span>
+                  </div>
+                </td>
+                <td><span class="slot-tag">{{ record.slot }}</span></td>
+                <td class="time-col">{{ record.time }}</td>
+                <td>
+                  <span class="status-pill" [class.status-pill--parked]="record.status === 'Parked'"
+                    [class.status-pill--exited]="record.status === 'Exited'">
+                    <span class="dot"></span>{{ record.status }}
+                  </span>
+                </td>
+              </tr>
+              } @empty {
+              <tr>
+                <td colspan="5" class="empty-row">No records matching the selected filter.</td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      }
+
+      @if (canViewEntryExit()) {
+      <div class="dash-card" [class.dash-card--activity-full]="currentRole() === 'guard'">
+        <div class="dash-card__header">
+          <div class="dash-card__title-group">
+            <span class="material-icons dash-card__icon" style="color:#8b5cf6">bolt</span>
+            <div>
+              <h3>{{ activityTitle() }}</h3>
+              @if (activitySubtitle()) {
+              <p>{{ activitySubtitle() }}</p>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="activity-feed">
+          @for (act of displayActivities(); track act.id) {
+          @let kind = getActivityKind(act);
+          <div class="act-item"
+            [class.act-item--in]="kind === 'in'"
+            [class.act-item--out]="kind === 'out'"
+            [class.act-item--monthly]="kind === 'subscription'"
+            [class.act-item--renew]="kind === 'renew'"
+            [class.act-item--other]="kind === 'other'">
+            <div class="act-item__icon">
+              <span class="material-icons">{{ getActivityIcon(act) }}</span>
+            </div>
+            <div class="act-item__body">
+              <p>{{ act.message }}</p>
+              <span>
+                <span class="material-icons act-time-icon">schedule</span>
+                {{ act.timeAgo }}
+              </span>
+            </div>
+            <span class="act-item__badge">{{ getActivityBadgeLabel(act) }}</span>
+          </div>
+          } @empty {
+          <div class="empty-state-sm">No recent activity.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @if (canViewPayments()) {
+      <div class="dash-card">
+        <div class="dash-card__header">
+          <div class="dash-card__title-group">
+            <span class="material-icons dash-card__icon" style="color:#10b981">payments</span>
+            <div>
+              <h3>Recent Payment History</h3>
+              <p>Pass renewals &amp; subscription payments</p>
+            </div>
+          </div>
+          <a routerLink="/payments" class="btn-link">View All &rarr;</a>
+        </div>
+
+        <div class="payment-list">
+          @for (p of recentPayments(); track p.id) {
+          <div class="pay-item" [class.pay-item--monthly]="p.packageType === 'Monthly'" [class.pay-item--daily]="p.packageType !== 'Monthly'">
+            <div class="pay-item__avatar">
+              <span class="material-icons">
+                {{ p.packageType === 'Monthly' ? 'workspace_premium' : 'receipt_long' }}
+              </span>
+            </div>
+            <div class="pay-item__body">
+              <strong>{{ p.customerName }}</strong>
+              <span class="pay-meta">{{ p.vehicleNumber }} &bull; {{ p.packageType }} Pass</span>
+            </div>
+            <div class="pay-item__method">
+              @switch (p.paymentMethod) {
+              @case ('bKash') {
+              <span class="mfs-logo mfs-logo--bkash">bKash</span>
+              }
+              @case ('Nagad') {
+              <span class="mfs-logo mfs-logo--nagad">Nagad</span>
+              }
+              @case ('Rocket') {
+              <span class="mfs-logo mfs-logo--rocket">Rocket</span>
+              }
+              @default {
+              <span class="mfs-logo mfs-logo--cash"><span class="material-icons">payments</span> Cash</span>
+              }
+              }
+            </div>
+            <div class="pay-item__right">
+              <span class="pay-amount">৳{{ p.amount.toLocaleString() }}</span>
+              <span class="pay-date">{{ p.date }}</span>
+            </div>
+          </div>
+          } @empty {
+          <div class="empty-state-sm">No payment records yet.</div>
+          }
+        </div>
+      </div>
+      }
+
+  </div>
+
+</div>

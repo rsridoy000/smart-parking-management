@@ -1,0 +1,790 @@
+<div class="owners-container">
+  @if (toastMessage()) {
+    <div class="toast-alert">
+      <span class="material-icons">info</span>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <div class="page-header">
+    <div class="page-header__left">
+      <div class="page-header__icon">
+        <span class="material-icons">business</span>
+      </div>
+      <div>
+        <h1 class="page-header__title">Owner Concierge</h1>
+        <p class="page-header__subtitle">
+          Manage property owners, secure access credentials, assigned parking locations, and associated staff.
+        </p>
+      </div>
+    </div>
+    <div class="page-header__right">
+      <button class="btn btn--primary" (click)="openAddModal()">
+        <span>Register New Owner</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--cyan">
+        <span class="material-icons">business</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Total Registered Owners</span>
+        <h3 class="kpi-card__value">{{ totalOwnersCount() }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <span class="material-icons">verified_user</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Active Accounts</span>
+        <h3 class="kpi-card__value">{{ activeOwnersCount() }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <span class="material-icons">manage_accounts</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Total Managers</span>
+        <h3 class="kpi-card__value">{{ totalManagersCount() }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--amber">
+        <span class="material-icons">security</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Total Guards</span>
+        <h3 class="kpi-card__value">{{ totalGuardsCount() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="search-box">
+      <span class="material-icons">search</span>
+      <input
+        type="text"
+        placeholder="Search by name, Gmail, username, 11-digit phone, or location..."
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+      @if (searchQuery()) {
+        <button class="search-box__clear" (click)="searchQuery.set('')">
+          <span class="material-icons">close</span>
+        </button>
+      }
+    </div>
+
+    <div class="filter-group">
+      <span class="filter-label">Filter:</span>
+      <div class="status-pills">
+        <button class="pill-btn" [class.pill-btn--active]="statusFilter() === 'all'" (click)="statusFilter.set('all')">
+          All ({{ allOwners().length }})
+        </button>
+        <button class="pill-btn" [class.pill-btn--active]="statusFilter() === 'active'" (click)="statusFilter.set('active')">
+          Active ({{ activeOwnersCount() }})
+        </button>
+        <button class="pill-btn" [class.pill-btn--active]="statusFilter() === 'inactive'" (click)="statusFilter.set('inactive')">
+          Inactive ({{ inactiveOwnersCount() }})
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-responsive">
+      <table class="owners-table">
+        <thead>
+          <tr>
+            <th class="col-serial">Serial</th>
+            <th>Owner Profile</th>
+            <th>Username &amp; Password</th>
+            <th>Gmail</th>
+            <th class="col-phone">Mobile Number</th>
+            <th>Building / Location</th>
+            <th class="col-date">Joined Date</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (owner of filteredOwners(); track owner.id; let i = $index) {
+            <tr>
+              <td class="col-serial ">
+                <span class="serial-badge">#{{ owner.serialNo < 10 ? "0" + owner.serialNo : owner.serialNo }}</span>
+              </td>
+
+              <td>
+                <div class="owner-cell">
+                  <div class="owner-avatar" [style.background-color]="owner.avatarUrl ? 'transparent' : owner.avatarColor" style="overflow:hidden;">
+                    @if (owner.avatarUrl) {
+                      <img [src]="owner.avatarUrl" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                    } @else {
+                      {{ getInitials(owner.fullName) }}
+                    }
+                  </div>
+                  <div class="owner-cell__info">
+                    <span class="owner-name">{{ owner.fullName }}</span>
+                    <span class="owner-id">{{ owner.ownerCode || 'W-' + (owner.serialNo < 10 ? '00' + owner.serialNo : '0' + owner.serialNo) }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td>
+                <div class="cred-cell">
+                  <div class="cred-badge">
+                    <span class="material-icons">alternate_email</span>
+                    <strong>{{ owner.username }}</strong>
+                  </div>
+                </div>
+              </td>
+
+              <td>
+                <div class="gmail-clickable" (click)="copyGmail(owner.gmail, $event)" title="Click to copy Gmail">
+                  <span class="material-icons gmail-icon">mail_outline</span>
+                  <span class="gmail-text">{{ owner.gmail }}</span>
+                  @if (copiedGmail() === owner.gmail) {
+                    <span class="copied-pill">Copied!</span>
+                  } @else {
+                    <span class="material-icons copy-hint-icon">content_copy</span>
+                  }
+                </div>
+              </td>
+
+              <td class="col-phone">
+                <div class="phone-single-line">
+                  <span class="material-icons">phone_iphone</span>
+                  <span class="phone-number">{{ owner.phone }}</span>
+                </div>
+              </td>
+
+              <td>
+                <div class="building-cell">
+                  <span class="material-icons">apartment</span>
+                  <span class="building-name">{{ owner.assignedBuilding }}</span>
+                </div>
+              </td>
+
+              <td class="col-date">
+                <span class="joined-date-text">{{ owner.createdAt }}</span>
+              </td>
+
+              <td>
+                <button
+                  class="status-toggle-btn"
+                  [class.status-toggle-btn--active]="owner.status === 'active'"
+                  [class.status-toggle-btn--inactive]="owner.status !== 'active'"
+                  (click)="toggleStatus(owner)"
+                  title="Click to toggle status"
+                >
+                  <span class="status-dot"></span>
+                  <span>{{ owner.status === "active" ? "Active" : "Inactive" }}</span>
+                </button>
+              </td>
+
+              <td class="text-right">
+                <div class="action-buttons">
+                  <button class="action-btn action-btn--view" title="View Profile & Staff List" (click)="openDetailModal(owner)">
+                    <span class="material-icons">visibility</span>
+                  </button>
+
+                  <button class="action-btn action-btn--edit" title="Edit Owner Details" (click)="openEditModal(owner)">
+                    <span class="material-icons">edit</span>
+                  </button>
+
+                  <button class="action-btn action-btn--delete" title="Delete Owner" (click)="openDeleteModal(owner)">
+                    <span class="material-icons">delete_outline</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9">
+                <div class="empty-state">
+                  <span class="material-icons">search_off</span>
+                  <h3>No owners found</h3>
+                  <p>Try adjusting your search criteria or register a new owner.</p>
+                  <button class="btn btn--primary" (click)="openAddModal()">
+                    Register Owner
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (isFormModalOpen()) {
+  <div class="modal-backdrop" (click)="closeFormModal()">
+    <div class="modal-dialog modal-dialog--lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__title-group">
+          <span class="material-icons">{{ isEditing() ? "edit_note" : "person_add" }}</span>
+          <h2>{{ isEditing() ? "Edit Owner Details" : "Register New Property Owner" }}</h2>
+        </div>
+        <button class="modal-close-btn" (click)="closeFormModal()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <form [formGroup]="ownerForm" (ngSubmit)="onSubmitForm()" class="modal-form">
+        @if (ownerFormError()) {
+          <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+            <span class="material-icons" style="font-size:18px;">error_outline</span>
+            <span>{{ ownerFormError() }}</span>
+          </div>
+        }
+        <div class="form-banner">
+          <span class="material-icons">vpn_key</span>
+          <div>
+            <strong>Owner Credentials Setup</strong>
+            <p>Enter owner's Gmail, username, 11-digit phone, and portal password (dpass) for login.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">person</span>
+              <input type="text" formControlName="fullName" placeholder="e.g. Al-Amin Rahman" />
+            </div>
+            @if (ownerForm.get("fullName")?.touched && ownerForm.get("fullName")?.invalid) {
+              <span class="form-error">Please enter owner's full name (min 3 chars).</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Gmail / Email Address @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">mail</span>
+              <input type="email" formControlName="gmail" placeholder="e.g. alamin.parking@gmail.com" />
+            </div>
+            @if (ownerForm.get("gmail")?.touched && ownerForm.get("gmail")?.invalid) {
+              <span class="form-error">Please enter a valid Gmail / email address.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Portal Username @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">alternate_email</span>
+              <input type="text" formControlName="username" placeholder="e.g. alamin_owner"
+                (input)="onUsernameInput($event)"
+                style="text-transform: lowercase"
+                [readonly]="isEditing() && currentRole() !== 'super-admin'" [title]="isEditing() && currentRole() !== 'super-admin' ? 'Username is fixed and cannot be changed' : ''"
+                [style.background]="isEditing() && currentRole() !== 'super-admin' ? '#f1f5f9' : ''" />
+            </div>
+            @if (ownerForm.get("username")?.touched && ownerForm.get("username")?.invalid) {
+              <span class="form-error">Unique username is required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Password (dpass) @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">lock</span>
+              <input [type]="showFormPassword() ? 'text' : 'password'" formControlName="password" [placeholder]="isEditing() ? 'Leave blank to keep current password' : 'Enter login password'" />
+              <button type="button" class="password-toggle-btn" (click)="showFormPassword.set(!showFormPassword())">
+                <span class="material-icons">{{ showFormPassword() ? "visibility_off" : "visibility" }}</span>
+              </button>
+            </div>
+            @if (ownerForm.get("password")?.touched && ownerForm.get("password")?.invalid) {
+              <span class="form-error">Password must be at least 4 characters.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Mobile Number (Exactly 11 digits) @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">phone_iphone</span>
+              <input type="tel" formControlName="phone" maxlength="11" (input)="onPhoneInput($event)" placeholder="e.g. 01712345678" />
+            </div>
+            @if (ownerForm.get("phone")?.touched && ownerForm.get("phone")?.invalid) {
+              <span class="form-error">Must be an 11-digit mobile number (e.g. 017XXXXXXXX).</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Building / Parking Location @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">apartment</span>
+              <input type="text" formControlName="assignedBuilding" placeholder="e.g. Green City Tower (Gulshan-2)" />
+            </div>
+            @if (ownerForm.get("assignedBuilding")?.touched && ownerForm.get("assignedBuilding")?.invalid) {
+              <span class="form-error">Please specify building/area name.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Account Status</label>
+            <select formControlName="status" class="form-select">
+              <option value="active">Active (Access Granted)</option>
+              <option value="inactive">Inactive (Suspended)</option>
+            </select>
+          </div>
+
+          <div class="form-group form-group--full">
+            <label>Internal Agreement Notes</label>
+            <textarea formControlName="notes" rows="2" placeholder="e.g. Authorized commercial parking management agreement."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn--outline" (click)="closeFormModal()">Cancel</button>
+          <button type="submit" class="btn btn--primary">
+            <span class="material-icons">save</span>
+            <span>{{ isEditing() ? "Update Owner" : "Save & Register Owner" }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (isDetailModalOpen() && selectedOwner()) {
+  <div class="modal-backdrop modal-backdrop--fullscreen" (click)="closeDetailModal()">
+    <div class="modal-dialog modal-dialog--detail" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__title-group">
+          <span class="material-icons">badge</span>
+          <div>
+            <h2>Owner Details &amp; Staff Concierge</h2>
+            <p class="modal-subtitle">
+              Owner: {{ selectedOwner()!.fullName }} &bull; {{ selectedOwner()!.assignedBuilding }}
+            </p>
+          </div>
+        </div>
+        <button class="modal-close-btn" (click)="closeDetailModal()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <div class="detail-modal-body">
+        <div class="owner-pass-card">
+          <div class="owner-pass-banner">
+            <span class="material-icons">verified_user</span>
+            <span>Owner Access Pass &amp; Credentials</span>
+            <div class="owner-pass-banner__actions">
+              <button class="btn btn--primary btn--sm" (click)="openEditModal(selectedOwner()!); closeDetailModal()" title="Edit this owner">
+                <span class="material-icons">edit</span>
+                <span>Edit</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="owner-pass-card__top">
+            <div class="owner-pass-card__avatar" [style.background-color]="selectedOwner()!.avatarUrl ? 'transparent' : selectedOwner()!.avatarColor" style="overflow:hidden;">
+              @if (selectedOwner()!.avatarUrl) {
+                <img [src]="selectedOwner()!.avatarUrl" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />
+              } @else {
+                {{ getInitials(selectedOwner()!.fullName) }}
+              }
+            </div>
+            <div class="owner-pass-card__main">
+              <h3>{{ selectedOwner()!.fullName }}</h3>
+              <p class="owner-pass-card__building">
+                <span class="material-icons" style="font-size:14px;vertical-align:middle">apartment</span>
+                {{ selectedOwner()!.assignedBuilding }}
+              </p>
+              <div class="owner-pass-card__tags">
+                <span class="tag-serial">
+                  <span class="material-icons" style="font-size:11px;vertical-align:middle">tag</span>
+                  Serial #{{ selectedOwner()!.serialNo < 10 ? "0" + selectedOwner()!.serialNo : selectedOwner()!.serialNo }}
+                </span>
+                <span class="tag-id">{{ selectedOwner()!.ownerCode || 'W-00' + selectedOwner()!.serialNo }}</span>
+                <span class="tag-status" [class.tag-status--active]="selectedOwner()!.status === 'active'">
+                  <span class="material-icons" style="font-size:11px;vertical-align:middle">{{ selectedOwner()!.status === 'active' ? 'check_circle' : 'cancel' }}</span>
+                  {{ selectedOwner()!.status | uppercase }}
+                </span>
+              </div>
+            </div>
+            <div class="owner-staff-count">
+              <div class="owner-staff-count__pill owner-staff-count__pill--mgr">
+                <span class="material-icons">manage_accounts</span>
+                <span>{{ selectedOwner()!.managers.length }} Manager{{ selectedOwner()!.managers.length !== 1 ? 's' : '' }}</span>
+              </div>
+              <div class="owner-staff-count__pill owner-staff-count__pill--grd">
+                <span class="material-icons">security</span>
+                <span>{{ selectedOwner()!.guards.length }} Guard{{ selectedOwner()!.guards.length !== 1 ? 's' : '' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="owner-pass-card__grid">
+            <div class="info-cell">
+              <span class="info-cell__label">Portal Username</span>
+              <span class="info-cell__value text-bold">&#64;{{ selectedOwner()!.username }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-cell__label">Gmail Address</span>
+              <span class="info-cell__value">{{ selectedOwner()!.gmail }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-cell__label">Mobile (11 Digits)</span>
+              <span class="info-cell__value text-phone">{{ selectedOwner()!.phone }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-cell__label">Building / Location</span>
+              <span class="info-cell__value">{{ selectedOwner()!.assignedBuilding }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-cell__label">Joined Date</span>
+              <span class="info-cell__value">{{ selectedOwner()!.createdAt }}</span>
+            </div>
+          </div>
+        </div>
+
+        @if (isAddingStaff()) {
+          <div class="staff-form-panel">
+            <div class="staff-form-panel__header">
+              <div class="flex items-center gap-2">
+                <span class="material-icons">{{ isEditingStaff() ? 'edit' : 'person_add' }}</span>
+                <strong>{{ isEditingStaff() ? 'Edit Staff Member' : ('Add New ' + (staffForm.get('role')?.value === 'manager' ? 'Manager' : 'Guard')) }}</strong>
+              </div>
+              <button class="icon-tiny-btn" (click)="cancelStaffForm()">
+                <span class="material-icons">close</span>
+              </button>
+            </div>
+
+            <form [formGroup]="staffForm" (ngSubmit)="onSubmitStaff()" class="staff-form-body">
+              @if (staffFormError()) {
+                <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;grid-column:1 / -1;">
+                  <span class="material-icons" style="font-size:18px;">error_outline</span>
+                  <span>{{ staffFormError() }}</span>
+                </div>
+              }
+              <div class="staff-form-fields">
+                <div class="form-group">
+                  <label>Full Name @if (!isEditingStaff()) {<span class="required">*</span>}</label>
+                  <div class="input-with-icon">
+                    <span class="material-icons">person</span>
+                    <input type="text" formControlName="name" placeholder="e.g. Rafiqul Islam" />
+                  </div>
+                  @if (staffForm.get('name')?.touched && staffForm.get('name')?.invalid) {
+                    <span class="form-error">Name required (min 3 chars).</span>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Gmail / Email @if (!isEditingStaff()) {<span class="required">*</span>}</label>
+                  <div class="input-with-icon">
+                    <span class="material-icons">mail</span>
+                    <input type="email" formControlName="gmail" placeholder="e.g. rafiqul.manager@gmail.com" />
+                  </div>
+                  @if (staffForm.get('gmail')?.touched && staffForm.get('gmail')?.invalid) {
+                    <span class="form-error">Valid Gmail required.</span>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Username @if (!isEditingStaff()) {<span class="required">*</span>}</label>
+                  <div class="input-with-icon">
+                    <span class="material-icons">alternate_email</span>
+                    <input type="text" formControlName="username" placeholder="e.g. rafiq_mgr" (input)="onStaffUsernameInput($event)" style="text-transform: lowercase" />
+                  </div>
+                  @if (staffForm.get('username')?.touched && staffForm.get('username')?.invalid) {
+                    <span class="form-error">Username required.</span>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Password (pass) @if (!isEditingStaff()) {<span class="required">*</span>}</label>
+                  <div class="input-with-icon">
+                    <span class="material-icons">lock</span>
+                    <input
+                      [type]="showStaffFormPassword() ? 'text' : 'password'"
+                      formControlName="password"
+                      [placeholder]="isEditingStaff() ? 'Leave blank to keep current password' : 'Enter staff login password'"
+                    />
+                    <button type="button" class="password-toggle-btn" (click)="showStaffFormPassword.set(!showStaffFormPassword())">
+                      <span class="material-icons">{{ showStaffFormPassword() ? 'visibility_off' : 'visibility' }}</span>
+                    </button>
+                  </div>
+                  @if (staffForm.get('password')?.touched && staffForm.get('password')?.invalid) {
+                    <span class="form-error">{{ isEditingStaff() ? 'New password must be at least 8 characters.' : 'Password required (min 8 chars).' }}</span>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Mobile Number (11 digits) @if (!isEditingStaff()) {<span class="required">*</span>}</label>
+                  <div class="input-with-icon">
+                    <span class="material-icons">phone_iphone</span>
+                    <input
+                      type="tel"
+                      formControlName="phone"
+                      maxlength="11"
+                      (input)="onStaffPhoneInput($event)"
+                      placeholder="e.g. 01811223344"
+                    />
+                  </div>
+                  @if (staffForm.get('phone')?.touched && staffForm.get('phone')?.invalid) {
+                    <span class="form-error">Must be 11 digits (e.g. 01XXXXXXXXX).</span>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Status @if (!isEditingStaff()) {<span class="required">*</span>}</label>
+                  <select formControlName="status" class="form-select">
+                    <option value="active">Active (Granted)</option>
+                    <option value="inactive">Inactive (Suspended)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="staff-form-footer">
+                <button type="button" class="btn btn--outline" (click)="cancelStaffForm()">Cancel</button>
+                <button type="submit" class="btn btn--primary">
+                  <span class="material-icons">save</span>
+                  <span>{{ isEditingStaff() ? 'Update Member' : 'Save & Assign' }}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+
+        <div class="staff-box">
+          <div class="staff-box__header">
+            <div class="staff-box__title">
+              <div class="staff-box__icon staff-box__icon--manager">
+                <span class="material-icons">manage_accounts</span>
+              </div>
+              <div>
+                <h4>Managers</h4>
+                <p>Authorized operational managers for this property</p>
+              </div>
+              <span class="staff-badge staff-badge--manager">{{ selectedOwner()!.managers.length }} Active</span>
+            </div>
+            @if (!isAddingStaff()) {
+              <button class="btn btn--primary btn--sm" (click)="openAddStaff('manager')">
+                <span class="material-icons">add</span>
+                <span>Add Manager</span>
+              </button>
+            }
+          </div>
+
+          @if (selectedOwner()!.managers.length === 0) {
+            <div class="staff-empty-state">
+              <span class="material-icons">manage_accounts</span>
+              <p>No managers registered for this property yet.</p>
+              <button class="btn btn--outline-sm" (click)="openAddStaff('manager')">
+                <span class="material-icons">add</span> Add First Manager
+              </button>
+            </div>
+          } @else {
+            <div class="staff-cards-grid">
+              @for (mgr of selectedOwner()!.managers; track mgr.id) {
+                <div class="staff-card staff-card--manager">
+                  <div class="staff-card__left">
+                    <div class="staff-card__avatar" [style.background-color]="mgr.avatarUrl ? 'transparent' : mgr.avatarColor" style="overflow:hidden;">
+                      @if (mgr.avatarUrl) {
+                        <img [src]="mgr.avatarUrl" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                      } @else {
+                        {{ getInitials(mgr.name) }}
+                      }
+                    </div>
+                  </div>
+
+                  <div class="staff-card__body">
+                    <div class="staff-card__head">
+                      <span class="staff-card__name">{{ mgr.name }}</span>
+                      <span class="staff-card__id">{{ mgr.staffCode || 'M-001' }}</span>
+                      <span class="staff-role-pill manager-pill">Manager</span>
+                      <span class="staff-status-pill" [class.staff-status-pill--active]="mgr.status === 'active'">
+                        {{ mgr.status === 'active' ? 'Active' : 'Inactive' }}
+                      </span>
+                    </div>
+
+                    <div class="staff-card__details">
+                      <div class="detail-item">
+                        <span class="detail-item__label">Gmail Address</span>
+                        <div class="detail-item__val">
+                          <span class="material-icons">mail_outline</span>
+                          <span>{{ mgr.gmail }}</span>
+                        </div>
+                      </div>
+
+                      <div class="detail-item">
+                        <span class="detail-item__label">Username</span>
+                        <div class="detail-item__val">
+                          <span class="material-icons">alternate_email</span>
+                          <strong>{{ mgr.username }}</strong>
+                        </div>
+                      </div>
+
+                      <div class="detail-item">
+                        <span class="detail-item__label">Mobile</span>
+                        <div class="detail-item__val">
+                          <span class="material-icons">phone_iphone</span>
+                          <span class="phone-text">{{ mgr.phone }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="staff-card__actions">
+                    <button class="action-btn action-btn--edit" (click)="openEditStaff(mgr)" title="Edit Manager">
+                      <span class="material-icons">edit</span>
+                    </button>
+                    <button class="action-btn action-btn--delete" (click)="openStaffDelete(mgr)" title="Remove Manager">
+                      <span class="material-icons">delete_outline</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="staff-box">
+          <div class="staff-box__header">
+            <div class="staff-box__title">
+              <div class="staff-box__icon staff-box__icon--guard">
+                <span class="material-icons">security</span>
+              </div>
+              <div>
+                <h4>Security Guards</h4>
+                <p>Gate and parking slot security personnel</p>
+              </div>
+              <span class="staff-badge staff-badge--guard">{{ selectedOwner()!.guards.length }} Active</span>
+            </div>
+            @if (!isAddingStaff()) {
+              <button class="btn btn--primary btn--sm" (click)="openAddStaff('guard')">
+                <span class="material-icons">add</span>
+                <span>Add Guard</span>
+              </button>
+            }
+          </div>
+
+          @if (selectedOwner()!.guards.length === 0) {
+            <div class="staff-empty-state">
+              <span class="material-icons">security</span>
+              <p>No guards registered for this property yet.</p>
+              <button class="btn btn--outline-sm" (click)="openAddStaff('guard')">
+                <span class="material-icons">add</span> Add First Guard
+              </button>
+            </div>
+          } @else {
+            <div class="staff-cards-grid">
+              @for (grd of selectedOwner()!.guards; track grd.id) {
+                <div class="staff-card staff-card--guard">
+                  <div class="staff-card__left">
+                    <div class="staff-card__avatar" [style.background-color]="grd.avatarUrl ? 'transparent' : grd.avatarColor" style="overflow:hidden;">
+                      @if (grd.avatarUrl) {
+                        <img [src]="grd.avatarUrl" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                      } @else {
+                        {{ getInitials(grd.name) }}
+                      }
+                    </div>
+                  </div>
+
+                  <div class="staff-card__body">
+                    <div class="staff-card__head">
+                      <span class="staff-card__name">{{ grd.name }}</span>
+                      <span class="staff-card__id">{{ grd.staffCode || 'G-001' }}</span>
+                      <span class="staff-role-pill guard-pill">Guard</span>
+                      <span class="staff-status-pill" [class.staff-status-pill--active]="grd.status === 'active'">
+                        {{ grd.status === 'active' ? 'Active' : 'Inactive' }}
+                      </span>
+                    </div>
+
+                    <div class="staff-card__details">
+                      <div class="detail-item">
+                        <span class="detail-item__label">Gmail Address</span>
+                        <div class="detail-item__val">
+                          <span class="material-icons">mail_outline</span>
+                          <span>{{ grd.gmail }}</span>
+                        </div>
+                      </div>
+
+                      <div class="detail-item">
+                        <span class="detail-item__label">Username</span>
+                        <div class="detail-item__val">
+                          <span class="material-icons">alternate_email</span>
+                          <strong>{{ grd.username }}</strong>
+                        </div>
+                      </div>
+
+                      <div class="detail-item">
+                        <span class="detail-item__label">Mobile</span>
+                        <div class="detail-item__val">
+                          <span class="material-icons">phone_iphone</span>
+                          <span class="phone-text">{{ grd.phone }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="staff-card__actions">
+                    <button class="action-btn action-btn--edit" (click)="openEditStaff(grd)" title="Edit Guard">
+                      <span class="material-icons">edit</span>
+                    </button>
+                    <button class="action-btn action-btn--delete" (click)="openStaffDelete(grd)" title="Remove Guard">
+                      <span class="material-icons">delete_outline</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (isStaffDeleteOpen() && staffDeleteTarget()) {
+  <div class="modal-backdrop" (click)="cancelStaffDelete()">
+    <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+      <div class="delete-confirm-content">
+        <div class="delete-confirm-icon">
+          <span class="material-icons">warning</span>
+        </div>
+        <h3>Remove Staff Member?</h3>
+        <p>Are you sure you want to remove <strong>{{ staffDeleteTarget()!.staff.name }}</strong> (&#64;{{ staffDeleteTarget()!.staff.username }})?</p>
+        <div class="delete-confirm-actions">
+          <button class="btn btn--outline" (click)="cancelStaffDelete()">Cancel</button>
+          <button class="btn btn--danger" (click)="confirmStaffDelete()">
+            <span class="material-icons">delete</span>
+            <span>Yes, Remove</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (isDeleteModalOpen() && selectedOwner()) {
+  <div class="modal-backdrop" (click)="closeDeleteModal()">
+    <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+      <div class="delete-confirm-content">
+        <div class="delete-confirm-icon">
+          <span class="material-icons">warning</span>
+        </div>
+        <h3>Delete Property Owner?</h3>
+        <p>
+          Are you sure you want to remove <strong>{{ selectedOwner()!.fullName }}</strong> ({{ selectedOwner()!.assignedBuilding }})? This action will revoke the owner's portal login access.
+        </p>
+        <div class="delete-confirm-actions">
+          <button class="btn btn--outline" (click)="closeDeleteModal()">Cancel</button>
+          <button class="btn btn--danger" (click)="confirmDelete()">
+            <span class="material-icons">delete</span>
+            <span>Yes, Delete Owner</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

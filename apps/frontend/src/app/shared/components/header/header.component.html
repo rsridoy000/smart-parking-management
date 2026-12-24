@@ -1,0 +1,77 @@
+<header class="header">
+  <div class="header__title">
+    <h1>{{ roleLabel() }}</h1>
+  </div>
+
+  <div class="header__actions">
+    <div class="header__search-wrap" (focusout)="onSearchFocusOut($event)">
+      <div class="header__search">
+        <span class="material-icons">search</span>
+        <input
+          type="text"
+          placeholder="Search member, vehicle, page..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          (focus)="onSearchFocus()"
+          (keydown.enter)="onSearchEnter()"
+          (keydown.escape)="clearSearch()"
+        />
+        @if (searchQuery()) {
+          <button type="button" class="header__search-clear" title="Clear search" (click)="clearSearch()">
+            <span class="material-icons">close</span>
+          </button>
+        }
+      </div>
+
+      @if (isSearchOpen() && searchQuery().trim()) {
+        <div class="search-dropdown">
+          @if (memberResults().length) {
+            <p class="search-dropdown__heading">Members</p>
+            @for (result of memberResults(); track result.subtitle) {
+              <button type="button" class="search-dropdown__item" (click)="openResult(result)">
+                <span class="material-icons search-dropdown__icon">{{ result.icon }}</span>
+                <span class="search-dropdown__text">
+                  <strong>{{ result.title }}</strong>
+                  <small>{{ result.subtitle }}</small>
+                </span>
+              </button>
+            }
+          }
+
+          @if (pageResults().length) {
+            <p class="search-dropdown__heading">Pages</p>
+            @for (result of pageResults(); track result.route) {
+              <button type="button" class="search-dropdown__item" (click)="openResult(result)">
+                <span class="material-icons search-dropdown__icon">{{ result.icon }}</span>
+                <span class="search-dropdown__text">
+                  <strong>{{ result.title }}</strong>
+                  <small>{{ result.subtitle }}</small>
+                </span>
+              </button>
+            }
+          }
+
+          @if (!hasResults()) {
+            <div class="search-dropdown__empty">
+              <span class="material-icons">search_off</span>
+              <p>No result for "{{ searchQuery().trim() }}"</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <a
+      routerLink="/settings"
+      class="header__avatar"
+      [style.background-color]="currentUser()?.avatarUrl ? 'transparent' : currentUser()?.avatarColor"
+      title="Settings & Profile"
+    >
+      @if (currentUser()?.avatarUrl) {
+        <img [src]="currentUser()?.avatarUrl" alt="Avatar" class="header__avatar-img" />
+      } @else {
+        {{ currentUser()?.avatarInitials }}
+      }
+    </a>
+  </div>
+</header>

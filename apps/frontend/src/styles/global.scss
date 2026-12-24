@@ -1,0 +1,243 @@
+@import "ng-zorro-antd/button/style/index.min.css";
+@import "ng-zorro-antd/input/style/index.min.css";
+@import "ng-zorro-antd/select/style/index.min.css";
+@import "ng-zorro-antd/badge/style/index.min.css";
+@import "ng-zorro-antd/modal/style/index.min.css";
+@import "ng-zorro-antd/date-picker/style/index.min.css";
+@import "ng-zorro-antd/table/style/index.min.css";
+@import "ng-zorro-antd/tag/style/index.min.css";
+@import "ng-zorro-antd/message/style/index.min.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-main);
+  background-color: var(--color-bg-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.ant-btn-primary {
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+  color: #ffffff !important;
+
+  &:hover,
+  &:focus {
+    background-color: var(--color-primary-hover) !important;
+    border-color: var(--color-primary-hover) !important;
+  }
+}
+
+.ant-steps-item-finish .ant-steps-item-icon {
+  border-color: var(--color-primary) !important;
+
+  .ant-steps-icon {
+    color: var(--color-primary) !important;
+  }
+}
+
+.ant-steps-item-process .ant-steps-item-icon {
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.ant-input:focus,
+.ant-input-focused {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.2) !important;
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  display: inline-block;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  vertical-align: middle;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  app-sidebar,
+  app-header,
+  .no-print {
+    display: none !important;
+  }
+
+  .layout {
+    display: block !important;
+    background: #ffffff !important;
+  }
+
+  .layout__main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .layout__content {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body,
+  html {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+  }
+}
+
+/* Global html2canvas vertical-centering fix shared by Registration, Renewal & QR Pass PDFs */
+#official-ticket-card.ticket-card.pdf-capturing,
+#pass-ticket-card.ticket-card.pdf-capturing {
+  .token-code {
+    margin-bottom: 10px !important;
+    line-height: 1.15 !important;
+  }
+
+  .marked-slot-banner,
+  .operator-tag,
+  .marked-slot-pill,
+  .marked-package-monthly,
+  .marked-package-daily,
+  .paid-badge,
+  .token-label {
+    display: inline-block !important;
+    box-sizing: border-box !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    padding-top: 1px !important;
+    padding-bottom: 10px !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+
+    .material-icons {
+      display: inline-block !important;
+      vertical-align: middle !important;
+      line-height: 1 !important;
+      position: relative !important;
+      top: -2px !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+    }
+  }
+
+  .marked-slot-banner {
+    margin-top: 6px !important;
+    padding-top: 2px !important;
+    padding-bottom: 11px !important;
+  }
+
+  .operator-tag {
+    padding-top: 1px !important;
+    padding-bottom: 9px !important;
+  }
+
+  .paid-badge {
+    padding-top: 1px !important;
+    padding-bottom: 10px !important;
+
+    .material-icons {
+      margin-right: 4px !important;
+      top: -2px !important;
+    }
+
+    .paid-text {
+      display: inline-block !important;
+      vertical-align: middle !important;
+      position: relative !important;
+      top: -2px !important;
+      line-height: 1 !important;
+    }
+  }
+
+  .section-card-header {
+    display: block !important;
+    line-height: 1.2 !important;
+
+    .material-icons {
+      display: inline-block !important;
+      vertical-align: middle !important;
+      line-height: 1 !important;
+      margin-top: -2px !important;
+      margin-right: 4px !important;
+    }
+  }
+
+  .meta-lbl {
+    display: inline-block !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+
+    .material-icons {
+      display: inline-block !important;
+      vertical-align: middle !important;
+      line-height: 1 !important;
+      margin-top: -2px !important;
+    }
+  }
+}
+
+// Tall form modal scroll fix: keep the dialog in the viewport, scroll the body, and always show the header and footer.
+.ant-modal {
+  top: 24px;
+  max-width: calc(100vw - 32px);
+  padding-bottom: 24px;
+}
+
+.ant-modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+}
+
+.ant-modal-header,
+.ant-modal-footer {
+  flex-shrink: 0;
+}
+
+.ant-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .ant-modal {
+    top: 12px;
+    max-width: calc(100vw - 24px);
+    padding-bottom: 12px;
+  }
+
+  .ant-modal-content {
+    max-height: calc(100dvh - 24px);
+  }
+}

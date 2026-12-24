@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Flat prod output: every compiled file lives under src, so dist mirrors src.
+    "rootDir": "src",
+    // No path aliases in the prod build: libs resolve through the real
+    // workspace packages in node_modules, so the emitted require() stays
+    // "@smart-parking/shared-types" and Node can load the compiled dist.
+    "paths": {},
+    // No incremental state for prod builds: with deleteOutDir wiping dist,
+    // a stale .tsbuildinfo would make tsc skip emitting and leave dist empty.
+    "incremental": false
+  },
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+}

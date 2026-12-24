@@ -1,0 +1,188 @@
+<div class="packages-container">
+  <div class="header-row">
+    <div class="header-left">
+      <h1 class="page-title">Packages</h1>
+    </div>
+
+    <div class="header-controls">
+      <div class="vehicle-filter-wrap">
+        <span class="material-icons filter-icon">filter_list</span>
+        <nz-select [ngModel]="selectedVehicle()" (ngModelChange)="onVehicleFilterChange($event)" class="vehicle-select"
+          nzPlaceHolder="Filter by vehicle">
+          @for (item of vehicleList(); track item.value) {
+          <nz-option [nzValue]="item.value" [nzLabel]="item.label"></nz-option>
+          }
+        </nz-select>
+      </div>
+
+      @if (canManagePackages()) {
+      <button nz-button class="btn-new-package" (click)="openNewPackageModal()">
+        <span class="material-icons">add</span>
+        <span>New Package</span>
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (filteredPackages().length > 0) {
+  <div class="packages-grid">
+    @for (pkg of filteredPackages(); track pkg.id) {
+    <div class="package-card">
+      <div class="package-card__vehicle-strip">
+        <div class="vehicle-strip-left">
+          <div class="package-card__icon" [style.background]="pkg.iconBg" [style.color]="pkg.iconColor">
+            <span class="material-icons">{{ pkg.icon }}</span>
+          </div>
+          <div class="package-card__name-block">
+            <h3 class="package-card__name">{{ pkg.name }}</h3>
+          </div>
+        </div>
+
+        @if (canManagePackages()) {
+        <div class="package-card__actions">
+          <button type="button" class="btn-action-colorful btn-action-colorful--edit"
+            (click)="openEditModal(pkg, $event)" title="Edit Rates & Discount">
+            <span class="material-icons">edit</span>
+          </button>
+          @if (canDeletePackage(pkg)) {
+          <button type="button" class="btn-action-colorful btn-action-colorful--delete"
+            (click)="deletePackage(pkg, $event)" title="Delete Package">
+            <span class="material-icons">delete_outline</span>
+          </button>
+          }
+        </div>
+        }
+      </div>
+
+      <div class="package-card__plans">
+        <div class="plan-box plan-box--daily">
+          <span class="plan-label">
+            <span class="material-icons">event</span>
+            <span>DAILY RATE</span>
+          </span>
+          <div class="plan-price">
+            <span class="taka-symbol">৳</span>{{ pkg.dailyPrice | number }}
+          </div>
+          <span class="plan-period">per day</span>
+        </div>
+
+        <div class="plan-box plan-box--monthly">
+          @if (pkg.discountPercent && pkg.discountPercent > 0) {
+          <div class="save-badge">
+            <span class="material-icons">local_offer</span>
+            <span>SAVE {{ pkg.discountPercent }}%</span>
+          </div>
+          }
+
+          <span class="plan-label plan-label--monthly">
+            <span class="material-icons">event</span>
+            <span>MONTHLY</span>
+          </span>
+
+          @if (pkg.discountPercent && pkg.discountPercent > 0) {
+          <div class="plan-price plan-price--monthly">
+            <span class="taka-symbol taka-symbol--white">৳</span>{{ getDiscountedMonthly(pkg) | number }}
+          </div>
+          <div class="plan-savings">
+            <del class="strikethrough-price">৳{{ pkg.monthlyPrice | number }}</del>
+            <span class="savings-text">You save ৳{{ getSaveAmount(pkg) | number }}</span>
+          </div>
+          } @else {
+          <div class="plan-price plan-price--monthly">
+            <span class="taka-symbol taka-symbol--white">৳</span>{{ pkg.monthlyPrice | number }}
+          </div>
+          <span class="plan-period plan-period--monthly">per month</span>
+          }
+        </div>
+      </div>
+
+      <button type="button" class="btn-select-plan" (click)="selectPlan(pkg)">
+        <span>Select Plan</span>
+        <span class="arrow-icon">&rarr;</span>
+      </button>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="empty-state">
+    <span class="material-icons empty-icon">filter_alt_off</span>
+    <h3>No packages found</h3>
+    <p>{{ packagesLoadFailed() ? 'Package list load failed — please check the connection and refresh the page.' : 'No package matches the selected vehicle.' }}</p>
+    <button nz-button nzType="default" (click)="onVehicleFilterChange('all')">Show All Vehicles</button>
+  </div>
+  }
+
+  <nz-modal [(nzVisible)]="isModalVisible"
+    [nzTitle]="isNewPackageMode ? 'Create New Package' : 'Edit Package Rates & Discount'" (nzOnCancel)="closeModal()"
+    (nzOnOk)="savePackage()" [nzOkText]="isNewPackageMode ? 'Create Package' : 'Save Changes'" [nzWidth]="420">
+    <ng-container *nzModalContent>
+      <div class="modal-form">
+        @if (isNewPackageMode) {
+        <div class="form-group">
+          <label>Vehicle Name</label>
+          <input nz-input [(ngModel)]="newPackageName" placeholder="e.g. Electric Scooter" />
+        </div>
+        @if (isSuperAdmin()) {
+        <div class="form-group">
+          <label>Package Scope / Owner</label>
+          <nz-select [(ngModel)]="newPackageOwnerId" nzPlaceHolder="Global (all owners)">
+            <nz-option nzValue="" nzLabel="Global (all owners)"></nz-option>
+            @for (o of owners(); track o.id) {
+            <nz-option [nzValue]="o.id" [nzLabel]="o.fullName + ' (' + o.username + ')'"></nz-option>
+            }
+          </nz-select>
+          <small>All owners can see a global package; selecting an owner makes it that owner's package only.</small>
+          @if (ownersLoadFailed()) { <small style="color:#ef4444">Owner list load failed — please check the connection.</small> }
+        </div>
+        }
+        
+        } @else if (editingPackage) {
+        <div class="modal-vehicle-header">
+          <div class="modal-icon" [style.background]="editingPackage.iconBg" [style.color]="editingPackage.iconColor">
+            <span class="material-icons">{{ editingPackage.icon }}</span>
+          </div>
+          <div>
+            <h4>{{ editingPackage.name }}</h4>
+            <span class="modal-sub">{{ editingPackage.category }}</span>
+          </div>
+        </div>
+        @if (isSuperAdmin()) {
+        <div class="form-group">
+          <label>Package Scope / Owner</label>
+          <nz-select [(ngModel)]="editPackageOwnerId" nzPlaceHolder="Global (all owners)">
+            <nz-option nzValue="" nzLabel="Global (all owners)"></nz-option>
+            @for (o of owners(); track o.id) {
+            <nz-option [nzValue]="o.id" [nzLabel]="o.fullName + ' (' + o.username + ')'"></nz-option>
+            }
+          </nz-select>
+          <small>Changing the scope assigns the package to that owner; Global makes it visible to all owners.</small>
+          @if (ownersLoadFailed()) { <small style="color:#ef4444">Owner list load failed — please check the connection.</small> }
+        </div>
+        }
+        }
+
+        <div class="form-group">
+          <label>Daily Price (৳)</label>
+          <input nz-input type="number" min="0" [(ngModel)]="editDailyPrice" placeholder="Daily rate" />
+        </div>
+
+        <div class="form-group">
+          <label>Monthly Price (৳)</label>
+          <input nz-input type="number" min="0" [(ngModel)]="editMonthlyPrice" placeholder="Monthly rate" />
+        </div>
+
+        <div class="form-group">
+          <label>Discount Percentage (% OFF)</label>
+          <input nz-input type="number" min="0" max="100" [(ngModel)]="editDiscountPercent"
+            placeholder="e.g. 10 for 10% OFF" />
+          @if ((editDiscountPercent || 0) > 0) {
+          <small class="discount-preview">
+            Save {{ editDiscountPercent }}%: Original <del>৳{{ editMonthlyPrice | number }}</del> &rarr;
+            <strong>৳{{ ((editMonthlyPrice || 0) * (1 - ((editDiscountPercent || 0) > 100 ? 100 : (editDiscountPercent || 0) < 0 ? 0 : editDiscountPercent || 0) / 100)) | number }}</strong>
+          </small>
+          }
+        </div>
+      </div>
+    </ng-container>
+  </nz-modal>
+</div>

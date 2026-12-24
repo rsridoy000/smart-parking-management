@@ -1,0 +1,30 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Angular
+dist/
+.angular/
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Session cookies must never be committed
+cookies.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+out-tsc/
+
+
+# Database backups must never be committed
+backups/
+*.dump

@@ -1,0 +1,349 @@
+<div class="payment-page">
+  <div class="payment-header">
+    <h2 class="page-title">Payment History</h2>
+  </div>
+
+  <div class="collections-main-grid">
+    
+    <div class="left-boxes-column">
+      
+      <div class="collection-box">
+        <div class="collection-box__header">
+          <span class="material-icons box-hdr-icon text-cyan">account_balance_wallet</span>
+          <h3>Total Collection</h3>
+        </div>
+
+        <div class="methods-compact-row">
+          <div class="compact-method-item compact-method-item--cash">
+            <div class="brand-logo-box brand-logo-box--cash">
+              <span class="material-icons">payments</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">Cash</span>
+              <strong class="method-val">৳{{ formatAmount(totalCash()) }}</strong>
+            </div>
+          </div>
+
+          <div class="compact-method-item compact-method-item--bkash">
+            <div class="brand-logo-box brand-logo-box--bkash">
+              <span>bKash</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">bKash</span>
+              <strong class="method-val">৳{{ formatAmount(totalBkash()) }}</strong>
+            </div>
+          </div>
+
+          <div class="compact-method-item compact-method-item--nagad">
+            <div class="brand-logo-box brand-logo-box--nagad">
+              <span>Nagad</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">Nagad</span>
+              <strong class="method-val">৳{{ formatAmount(totalNagad()) }}</strong>
+            </div>
+          </div>
+
+          <div class="compact-method-item compact-method-item--rocket">
+            <div class="brand-logo-box brand-logo-box--rocket">
+              <span>Rocket</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">Rocket</span>
+              <strong class="method-val">৳{{ formatAmount(totalRocket()) }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="collection-box">
+        <div class="collection-box__header">
+          <span class="material-icons box-hdr-icon text-amber">today</span>
+          <h3>Today's Collection</h3>
+        </div>
+
+        <div class="methods-compact-row">
+          <div class="compact-method-item compact-method-item--cash">
+            <div class="brand-logo-box brand-logo-box--cash">
+              <span class="material-icons">payments</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">Cash</span>
+              <strong class="method-val">৳{{ formatAmount(todayCash()) }}</strong>
+            </div>
+          </div>
+
+          <div class="compact-method-item compact-method-item--bkash">
+            <div class="brand-logo-box brand-logo-box--bkash">
+              <span>bKash</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">bKash</span>
+              <strong class="method-val">৳{{ formatAmount(todayBkash()) }}</strong>
+            </div>
+          </div>
+
+          <div class="compact-method-item compact-method-item--nagad">
+            <div class="brand-logo-box brand-logo-box--nagad">
+              <span>Nagad</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">Nagad</span>
+              <strong class="method-val">৳{{ formatAmount(todayNagad()) }}</strong>
+            </div>
+          </div>
+
+          <div class="compact-method-item compact-method-item--rocket">
+            <div class="brand-logo-box brand-logo-box--rocket">
+              <span>Rocket</span>
+            </div>
+            <div class="method-info">
+              <span class="method-label">Rocket</span>
+              <strong class="method-val">৳{{ formatAmount(todayRocket()) }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="right-summary-card">
+      
+      <div class="collection-hero-card collection-hero-card--total">
+        <div class="collection-hero-card__icon">
+          <span class="material-icons">account_balance_wallet</span>
+        </div>
+        <div class="collection-hero-card__content">
+          <span class="collection-hero-card__label">TOTAL COLLECTION</span>
+          <h2 class="collection-hero-card__value">৳{{ formatAmount(totalCollection()) }}</h2>
+        </div>
+      </div>
+
+      <div class="collection-hero-card collection-hero-card--today">
+        <div class="collection-hero-card__icon">
+          <span class="material-icons">payments</span>
+        </div>
+        <div class="collection-hero-card__content">
+          <span class="collection-hero-card__label">TODAY'S COLLECTION</span>
+          <h2 class="collection-hero-card__value">৳{{ formatAmount(todayCollection()) }}</h2>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="transactions-container">
+    
+    <div class="filter-toolbar">
+      
+      <div class="filter-field search-field">
+        <span class="material-icons field-icon">search</span>
+        <input
+          type="text"
+          placeholder="Search Token ID, Vehicle, Name, Phone, Trx ID..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+      </div>
+
+      <div class="filter-select-wrap">
+        <span class="material-icons select-icon">directions_car</span>
+        <select [ngModel]="categoryFilter()" (ngModelChange)="setCategoryFilter($event)">
+          <option value="all">All Vehicles</option>
+          <option value="car">Car</option>
+          <option value="bike">Bike</option>
+          <option value="bus">Bus</option>
+          <option value="truck">Truck</option>
+          <option value="cycle">Cycle</option>
+          <option value="cng">CNG</option>
+          <option value="pickup">Pickup</option>
+          <option value="microbus">Microbus</option>
+          <option value="ambulance">Ambulance</option>
+          <option value="van">Van</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="filter-select-wrap">
+        <span class="material-icons select-icon">account_balance_wallet</span>
+        <select [ngModel]="methodFilter()" (ngModelChange)="setMethodFilter($event)">
+          <option value="all">All Methods</option>
+          <option value="cash">Cash</option>
+          <option value="bkash">bKash</option>
+          <option value="nagad">Nagad</option>
+          <option value="rocket">Rocket</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="table-responsive">
+      <table class="payment-table">
+        <thead>
+          <tr>
+            <th class="text-center" style="width: 55px;">SL</th>
+            <th class="text-center" style="width: 110px;">Token ID</th>
+            <th class="text-center" style="width: 140px;">Customer</th>
+            <th class="text-center" style="width: 120px;">Vehicle</th>
+            <th class="text-center" style="width: 105px;">Category</th>
+            <th class="text-center" style="width: 100px;">Package</th>
+            <th class="text-center" style="width: 95px;">Method</th>
+            <th class="text-center" style="width: 195px;">Transaction ID</th>
+            <th class="text-center" style="width: 115px;">Date &amp; Time</th>
+            <th class="text-center" style="width: 95px;">Amount</th>
+            <th class="text-center" style="width: 95px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of paginatedPayments(); track p.id; let i = $index) {
+          <tr>
+            <td class="text-center serial-col">
+              <span class="serial-badge">#{{ (currentPage() - 1) * pageSize + i + 1 }}</span>
+            </td>
+            <td class="text-center token-col">
+              <span class="token-code">{{ p.token }}</span>
+            </td>
+            <td class="text-center customer-col">
+              <div class="customer-info">
+                <div class="cust-name-row">
+                  @if (p.isExited) {
+                    <span class="material-icons exited-user-icon" title="Exited from Subscription / Parking">person_off</span>
+                  }
+                  <strong class="cust-name">{{ p.customerName }}</strong>
+                </div>
+                <span class="cust-mobile">{{ p.mobileNumber || '—' }}</span>
+              </div>
+            </td>
+            <td class="text-center vehicle-col">
+              <span class="vehicle-badge">{{ p.vehicleNumber }}</span>
+            </td>
+            <td class="text-center">
+              <div class="category-cell">
+                <span
+                  class="material-icons cat-icon"
+                  [style.color]="getVehicleColor(p)"
+                >
+                  {{ getVehicleIcon(p) }}
+                </span>
+                <span class="cat-text">{{ getVehicleTypeName(p) }}</span>
+              </div>
+            </td>
+            <td class="text-center">
+              <span class="pkg-badge" [class.pkg-badge--monthly]="p.packageType === 'Monthly'" [class.pkg-badge--daily]="p.packageType !== 'Monthly'">
+                {{ p.packageType === 'Monthly' ? 'MONTHLY' : (p.packageType || 'DAILY') }}
+              </span>
+            </td>
+            <td class="text-center">
+              @if (p.paymentMethod === 'Cash') {
+                <span class="mfs-logo mfs-logo--cash">
+                  <span class="material-icons">payments</span> Cash
+                </span>
+              } @else if (p.paymentMethod === 'bKash') {
+                <span class="mfs-logo mfs-logo--bkash">bKash</span>
+              } @else if (p.paymentMethod === 'Nagad') {
+                <span class="mfs-logo mfs-logo--nagad">Nagad</span>
+              } @else if (p.paymentMethod === 'Rocket') {
+                <span class="mfs-logo mfs-logo--rocket">Rocket</span>
+              } @else {
+                <span class="mfs-logo">{{ p.paymentMethod || '—' }}</span>
+              }
+            </td>
+            <td class="text-center trx-col">
+              @if (p.paymentMethod === 'Cash' || !p.paymentMethod) {
+                <span class="trx-none">None</span>
+              } @else {
+                <span class="trx-wrap">
+                  <span class="trx-text">TrxID : {{ getTransactionId(p) }}</span>
+                  <button type="button" class="trx-copy-btn" title="Copy TrxID"
+                    (click)="copyTransactionId(p)">
+                    <span class="material-icons">{{ copiedTrxId() === getTransactionId(p) ? 'check' : 'content_copy' }}</span>
+                  </button>
+                </span>
+              }
+            </td>
+            <td class="text-center date-col">
+              <div class="date-stack">
+                <span class="date-main">{{ formatDatePart(p.createdAt) }}</span>
+                @if (formatTimePart(p.createdAt)) {
+                  <span class="date-time">{{ formatTimePart(p.createdAt) }}</span>
+                }
+              </div>
+            </td>
+            <td class="text-center amount-col">
+              ৳{{ (p.amount || 0).toLocaleString() }}
+            </td>
+            <td class="text-center">
+              <span class="status-badge"
+                [class.status-badge--paid]="p.paymentStatus === 'Paid'"
+                [class.status-badge--refunded]="p.paymentStatus === 'Refunded'"
+                [class.status-badge--failed]="p.paymentStatus === 'Failed'">
+                <span class="dot"></span> {{ p.paymentStatus || 'Paid' }}
+              </span>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="11" class="empty-state">
+              <span class="material-icons">receipt</span>
+              <p>No transactions found matching the selected filters.</p>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (filteredPayments().length > 0) {
+    <div class="records-pagination">
+      <div class="pagination-info">
+        Showing <strong>{{ (currentPage() - 1) * pageSize + 1 }}</strong> -
+        <strong>{{ Math.min(currentPage() * pageSize, filteredPayments().length) }}</strong> of
+        <strong>{{ displayTotal() }}</strong> transactions
+        @if (isCapped()) {
+          <span>— showing first {{ filteredPayments().length }} matches; refine the search/filter to see the rest.</span>
+        } @else if (isPartiallyLoaded()) {
+          <span>— {{ filteredPayments().length }} loaded so far; go to the last page to load more.</span>
+        }
+      </div>
+
+      <div class="pagination-controls">
+        <button
+          type="button"
+          class="btn-page-nav"
+          [disabled]="currentPage() === 1"
+          (click)="setPage(currentPage() - 1)"
+          title="Previous Page"
+        >
+          <span class="material-icons">chevron_left</span>
+          <span>Previous</span>
+        </button>
+
+        <div class="page-numbers-list">
+          @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="btn-page-num"
+            [class.btn-page-num--active]="currentPage() === p"
+            (click)="setPage(p)"
+          >
+            {{ p }}
+          </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="btn-page-nav"
+          [disabled]="currentPage() === totalPages()"
+          (click)="setPage(currentPage() + 1)"
+          title="Next Page"
+        >
+          <span>Next</span>
+          <span class="material-icons">chevron_right</span>
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+</div>

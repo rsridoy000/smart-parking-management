@@ -1,0 +1,380 @@
+<div class="settings-page">
+  @if (toastMessage()) {
+    <div class="toast-alert" [class.toast-alert--error]="toastType() === 'error'">
+      <span class="material-icons">
+        {{ toastType() === 'error' ? 'error_outline' : 'check_circle' }}
+      </span>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <div class="page-header">
+    <h1 class="page-header__title">Settings</h1>
+    <p class="page-header__subtitle">Manage your profile, account security and password.</p>
+  </div>
+
+  <div class="settings-tabs-container">
+    <div class="settings-top-tabs">
+      <button
+        type="button"
+        class="top-tab-btn"
+        [class.top-tab-btn--active]="activeTab() === 'profile'"
+        (click)="activeTab.set('profile')"
+      >
+        <span class="material-icons">person_outline</span>
+        <span>Profile</span>
+      </button>
+
+      <button
+        type="button"
+        class="top-tab-btn"
+        [class.top-tab-btn--active]="activeTab() === 'security'"
+        (click)="activeTab.set('security')"
+      >
+        <span class="material-icons">shield</span>
+        <span>Security</span>
+      </button>
+    </div>
+  </div>
+
+  <main class="settings-content">
+      @if (activeTab() === 'profile') {
+        <div class="settings-card">
+          <div class="card-section">
+            <h2 class="section-title">Profile Picture & Avatar</h2>
+            <p class="section-desc">Change your avatar photo. This will appear on top header, logs, and invoice exports.</p>
+
+            <div class="avatar-uploader-card">
+              <div class="avatar-uploader-card__preview">
+                <div
+                  class="avatar-circle"
+                  [style.background-color]="avatarPreview() ? 'transparent' : currentUser()?.avatarColor"
+                >
+                  @if (avatarPreview()) {
+                    <img [src]="avatarPreview()" alt="Avatar" class="avatar-circle__img" />
+                  } @else {
+                    <span class="avatar-circle__initials">{{ currentUser()?.avatarInitials }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="avatar-uploader-card__details">
+                <div class="avatar-uploader-card__actions">
+                  <input
+                    type="file"
+                    #fileInput
+                    (change)="onFileSelected($event)"
+                    accept="image/*"
+                    style="display: none"
+                  />
+                  <button type="button" class="btn btn--upload-primary" (click)="fileInput.click()">
+                    <span class="material-icons">cloud_upload</span>
+                    <span>Upload New Photo</span>
+                  </button>
+
+                  @if (avatarPreview()) {
+                    <button type="button" class="btn btn--remove-photo" (click)="removePhoto()">
+                      <span class="material-icons">delete_outline</span>
+                      <span>Remove Photo</span>
+                    </button>
+                  }
+                </div>
+                <span class="avatar-uploader-card__hint">
+                  Supported formats: JPG, PNG, GIF or WEBP. Maximum file size: 6MB.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <hr class="section-divider" />
+
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="card-section">
+            <h2 class="section-title">Personal Information</h2>
+            <p class="section-desc">Update your administrator contact details and profile username.</p>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Full Name</label>
+                <div class="input-with-icon">
+                  <span class="material-icons input-icon-start">badge</span>
+                  <input type="text" formControlName="name" placeholder="Full name" />
+                </div>
+                @if (profileForm.get('name')?.touched && profileForm.get('name')?.invalid) {
+                  <span class="form-error">Name must be at least 3 characters.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Email Address</label>
+                <div class="input-with-icon">
+                  <span class="material-icons input-icon-start">mail</span>
+                  <input type="email" formControlName="email" placeholder="e.g. admin@smartparking.com" />
+                </div>
+                @if (profileForm.get('email')?.touched && profileForm.get('email')?.invalid) {
+                  <span class="form-error">Please enter a valid email address.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Username</label>
+                <div class="input-with-icon">
+                  <span class="material-icons input-icon-start">alternate_email</span>
+                  <input type="text" formControlName="username" placeholder="Username" readonly title="Username is fixed and cannot be changed" style="background:#f1f5f9;cursor:not-allowed;color:#64748b" />
+                </div>
+                @if (profileForm.get('username')?.touched && profileForm.get('username')?.invalid) {
+                  <span class="form-error">Username must be at least 3 characters.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Phone Number</label>
+                <div class="input-with-icon">
+                  <span class="material-icons input-icon-start">phone</span>
+                  <input type="text" formControlName="phone" placeholder="+880 1712-345678" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Active Role</label>
+                <div class="readonly-badge-input">
+                  <span class="material-icons">verified_user</span>
+                  <span>{{ getRoleName() }}</span>
+                </div>
+              </div>
+
+              <div class="form-group form-group--bio">
+                <label>Bio</label>
+                <textarea
+                  formControlName="bio"
+                  placeholder="e.g. Smart Parking Lead & Administrator"
+                  rows="2"
+                  class="bio-textarea"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="profile-form-actions">
+              <button type="button" class="btn btn--cancel" (click)="cancelProfile()">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn--dark-save" [disabled]="savingProfile()">
+                <span class="material-icons">check</span>
+                <span>Save Profile Changes</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      @if (activeTab() === 'security') {
+        <div class="settings-card settings-card--security">
+          <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" class="card-section">
+            <h2 class="section-title">Change Password</h2>
+            <p class="section-desc">Use a strong password you do not use anywhere else.</p>
+
+            <div class="password-form-body">
+              <div class="password-fields-list">
+                <div class="form-group">
+                  <label>Current password <span class="required">*</span></label>
+                  <div class="input-with-icon">
+                    <span class="material-icons input-icon-start">lock_outline</span>
+                    <input
+                      [type]="showCurrentPassword() ? 'text' : 'password'"
+                      formControlName="currentPassword"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      class="btn-eye-toggle"
+                      (click)="showCurrentPassword.set(!showCurrentPassword())"
+                      [title]="showCurrentPassword() ? 'Hide password' : 'Show password'"
+                    >
+                      <span class="material-icons">
+                        {{ showCurrentPassword() ? 'visibility_off' : 'visibility' }}
+                      </span>
+                    </button>
+                  </div>
+                  <div class="forgot-box-right">
+                    <button
+                      type="button"
+                      class="forgot-mini-card"
+                      (click)="openForgotPasswordModal()"
+                    >
+                      <span class="material-icons">lock_reset</span>
+                      <span>Forgot password?</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>New password <span class="required">*</span></label>
+                  <div class="input-with-icon">
+                    <span class="material-icons input-icon-start">lock_outline</span>
+                    <input
+                      [type]="showNewPassword() ? 'text' : 'password'"
+                      formControlName="newPassword"
+                      placeholder="••••••••••••"
+                      [class.input--error]="isSameAsCurrentPassword()"
+                    />
+                    <button
+                      type="button"
+                      class="btn-eye-toggle"
+                      (click)="showNewPassword.set(!showNewPassword())"
+                      [title]="showNewPassword() ? 'Hide password' : 'Show password'"
+                    >
+                      <span class="material-icons">
+                        {{ showNewPassword() ? 'visibility_off' : 'visibility' }}
+                      </span>
+                    </button>
+                  </div>
+                  @if (isSameAsCurrentPassword()) {
+                    <div class="pass-mismatch-msg">
+                      <span class="material-icons">error_outline</span>
+                      <span>New password cannot be the same as current password</span>
+                    </div>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Confirm new password <span class="required">*</span></label>
+                  <div class="input-with-icon">
+                    <span class="material-icons input-icon-start">lock_outline</span>
+                    <input
+                      [type]="showConfirmPassword() ? 'text' : 'password'"
+                      formControlName="confirmPassword"
+                      placeholder="••••••••••••"
+                      [class.input--error]="passwordsMismatch()"
+                    />
+                    <button
+                      type="button"
+                      class="btn-eye-toggle"
+                      (click)="showConfirmPassword.set(!showConfirmPassword())"
+                      [title]="showConfirmPassword() ? 'Hide password' : 'Show password'"
+                    >
+                      <span class="material-icons">
+                        {{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}
+                      </span>
+                    </button>
+                  </div>
+
+                  @if (passwordsMismatch()) {
+                    <div class="pass-mismatch-msg">
+                      <span class="material-icons">error_outline</span>
+                      <span>Passwords do not match</span>
+                    </div>
+                  } @else if (passwordsMatch()) {
+                    <div class="pass-match-msg">
+                      <span class="material-icons">check_circle</span>
+                      <span>Passwords match</span>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              @if (newPasswordValue().length > 0) {
+                <div class="requirements-box">
+                  <div class="requirements-header">
+                    <span class="material-icons">fact_check</span>
+                    <h4>Password Requirements</h4>
+                  </div>
+
+                  <div class="requirements-list">
+                    <div class="req-item" [class.req-item--met]="hasMinLength()">
+                      <span class="material-icons">
+                        {{ hasMinLength() ? 'check_circle' : 'radio_button_unchecked' }}
+                      </span>
+                      <span>At least 8 characters long</span>
+                    </div>
+
+                    <div class="req-item" [class.req-item--met]="hasUppercase()">
+                      <span class="material-icons">
+                        {{ hasUppercase() ? 'check_circle' : 'radio_button_unchecked' }}
+                      </span>
+                      <span>At least one uppercase letter (A-Z)</span>
+                    </div>
+
+                    <div class="req-item" [class.req-item--met]="hasLowercase()">
+                      <span class="material-icons">
+                        {{ hasLowercase() ? 'check_circle' : 'radio_button_unchecked' }}
+                      </span>
+                      <span>At least one lowercase letter (a-z)</span>
+                    </div>
+
+                    <div class="req-item" [class.req-item--met]="hasNumber()">
+                      <span class="material-icons">
+                        {{ hasNumber() ? 'check_circle' : 'radio_button_unchecked' }}
+                      </span>
+                      <span>At least one number (0-9)</span>
+                    </div>
+
+                    <div class="req-item" [class.req-item--met]="hasSymbol()">
+                      <span class="material-icons">
+                        {{ hasSymbol() ? 'check_circle' : 'radio_button_unchecked' }}
+                      </span>
+                      <span>At least one special symbol (!@#$%^&*)</span>
+                    </div>
+
+                   
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="password-form-actions">
+              <button type="button" class="btn btn--cancel" (click)="cancelPassword()">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="btn btn--dark-update"
+                [disabled]="!isPasswordSubmittable()"
+              >
+                <span class="material-icons">key</span>
+                <span>Update password</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+    </main>
+
+  @if (showForgotModal()) {
+    <div class="modal-overlay" (click)="closeForgotPasswordModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-header__title-wrap">
+            <span class="material-icons modal-header__icon">lock_reset</span>
+            <div>
+              <h3 class="modal-title">Reset Password</h3>
+              <p class="modal-subtitle">Self-service password reset is not available yet</p>
+            </div>
+          </div>
+          <button type="button" class="btn-close-modal" (click)="closeForgotPasswordModal()">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="email-confirm-box">
+            <span class="material-icons email-icon">mark_email_read</span>
+            <p class="email-confirm-text">
+              There is no emailed reset code yet. If you cannot log in, please
+              ask a Super Admin to reset your password from the owner / staff
+              management panel.
+            </p>
+            <p class="email-subtext">
+              If you know your current password, use "Change Password" above instead.
+            </p>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn--primary" (click)="closeForgotPasswordModal()">
+              <span class="material-icons">check_circle</span>
+              <span>Understood</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

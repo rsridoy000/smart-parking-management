@@ -1,0 +1,753 @@
+<div class="registration-container">
+
+  <div class="page-header">
+    <div>
+      <h2 class="title">New Vehicle Registration</h2>
+      <p class="subtitle">
+        Register your vehicle and get a parking slot instantly
+      </p>
+    </div>
+  </div>
+
+  @if (missingPackageMessage(); as msg) { <div style="border:1px solid #f59e0b;background:#fffbeb;color:#92400e;padding:12px 16px;border-radius:8px;margin-bottom:16px;"><strong>{{ msg }}</strong> <a href="/package">Go to Packages</a></div> } <div class="stepper-box">
+    <div class="custom-stepper">
+      <div class="step-node" [class.active]="currentStep === 0" [class.finish]="currentStep > 0">
+        <div class="step-circle">
+          @if (currentStep > 0) {
+          <span class="material-icons step-check">check</span>
+          } @else {
+          1
+          }
+        </div>
+        <div class="step-text">Customer & Vehicle</div>
+      </div>
+      <div class="step-line" [class.filled]="currentStep > 0"></div>
+
+      <div class="step-node" [class.active]="currentStep === 1" [class.finish]="currentStep > 1">
+        <div class="step-circle">
+          @if (currentStep > 1) {
+          <span class="material-icons step-check">check</span>
+          } @else {
+          2
+          }
+        </div>
+        <div class="step-text">Package</div>
+      </div>
+      <div class="step-line" [class.filled]="currentStep > 1"></div>
+
+      <div class="step-node" [class.active]="currentStep === 2" [class.finish]="currentStep > 2">
+        <div class="step-circle">
+          @if (currentStep > 2) {
+          <span class="material-icons step-check">check</span>
+          } @else {
+          3
+          }
+        </div>
+        <div class="step-text">Summary</div>
+      </div>
+      <div class="step-line" [class.filled]="currentStep > 2"></div>
+
+      <div class="step-node" [class.active]="currentStep === 3" [class.finish]="currentStep > 3">
+        <div class="step-circle">
+          @if (currentStep > 3) {
+          <span class="material-icons step-check">check</span>
+          } @else {
+          4
+          }
+        </div>
+        <div class="step-text">Payment</div>
+      </div>
+      <div class="step-line" [class.filled]="currentStep > 3"></div>
+
+      <div class="step-node" [class.active]="currentStep === 4" [class.finish]="currentStep === 4">
+        <div class="step-circle">
+          @if (completedRecord) {
+          <span class="material-icons step-check">check</span>
+          } @else {
+          5
+          }
+        </div>
+        <div class="step-text">Pass & Token</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-content-card">
+    <form [formGroup]="regForm">
+      @if (currentStep === 0) {
+      <div class="step-pane">
+        <div class="pane-section">
+          <h3 class="section-title">
+            <span class="material-icons">person</span> Customer Information
+          </h3>
+          @if (isSuperAdmin && !renewRecordId && !isRenewingExisting) {
+          <div class="form-grid mb-4">
+            <div class="form-group">
+              <label>Owner <span class="required">*</span></label>
+              <nz-select formControlName="ownerId" class="w-full" nzPlaceHolder="Select owner" [nzDisabled]="ownerOptions.length === 0">
+                @for (owner of ownerOptions; track owner.id) {
+                <nz-option [nzValue]="owner.id" [nzLabel]="owner.fullName + ' (' + owner.username + ')'"></nz-option>
+                }
+              </nz-select>
+              @if (ownerLoadFailed) {
+              <small class="text-danger" style="color:#ef4444;font-size:12px;margin-top:3px;display:block">
+                Owner list load failed. Please check the connection and refresh the page.
+              </small>
+              } @else if (ownerOptions.length === 0) {
+              <small class="text-danger" style="color:#ef4444;font-size:12px;margin-top:3px;display:block">
+                No owner account exists yet. Create an owner first, then register the vehicle.
+              </small>
+              }
+            </div>
+          </div>
+          }
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Customer Name <span class="required">*</span></label>
+              <input nz-input formControlName="customerName" placeholder="e.g. Rahim Uddin" />
+            </div>
+            <div class="form-group">
+              <label>Mobile Number <span class="required">*</span></label>
+              <input nz-input formControlName="mobileNumber" placeholder="e.g. 01712345678" maxlength="11" />
+              @if (regForm.get('mobileNumber')?.touched && regForm.get('mobileNumber')?.invalid) {
+              <small class="text-danger" style="color:#ef4444;font-size:12px;margin-top:3px;display:block">
+                Must start with 01 and be 11 digits (e.g. 01712345678)
+              </small>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="pane-section mt-4">
+          <h3 class="section-title">
+            <span class="material-icons">directions_car</span> Vehicle
+            Information
+          </h3>
+
+          <div class="form-grid mb-4">
+            <div class="form-group">
+              <label>Vehicle Plate / Identification Number
+                <span class="required">*</span></label>
+              <input nz-input formControlName="vehicleNumber" [disabled]="vehicleType === 'Cycle'" [placeholder]="
+                    vehicleType === 'Cycle'
+                      ? 'Auto-assigned by system'
+                      : 'e.g. DHA-12-3456'
+                  " />
+              @if (isRenewingExisting) {
+              <small class="renew-hint text-aqua">
+                <span class="material-icons align-middle">autorenew</span>
+                Expired record detected! Submitting will renew this Token.
+              </small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label>Model / Brand Name (Optional)</label>
+              <input nz-input formControlName="vehicleModel" placeholder="e.g. Toyota Allion / Honda Civic / Hero" />
+            </div>
+          </div>
+
+          <div class="form-group mb-3">
+            <label>Select Vehicle Type <span class="required">*</span></label>
+            <div class="vehicle-type-selector">
+              @for (type of vehicleTypes; track type) {
+              <button type="button" class="type-chip" [class.type-chip--active]="vehicleType === type"
+                (click)="onSelectVehicleType(type)">
+                <span class="material-icons">
+                  {{
+                  type === "Car"
+                  ? "directions_car"
+                  : type === "Bike"
+                  ? "two_wheeler"
+                  : type === "Bus"
+                  ? "directions_bus"
+                  : type === "Cycle"
+                  ? "pedal_bike"
+                  : "local_shipping"
+                  }}
+                </span>
+                <span>{{ type }}</span>
+              </button>
+              }
+            </div>
+          </div>
+
+          @if (vehicleType === "Cycle") {
+          <div class="cycle-auto-box mt-3 mb-3">
+            <div class="cycle-auto-box__icon">
+              <span class="material-icons">pedal_bike</span>
+            </div>
+            <div class="cycle-auto-box__content">
+              <span class="cycle-auto-box__title">Cycle Token:</span>
+              <div class="cycle-auto-box__badge">
+                <span class="material-icons">confirmation_number</span>
+                <strong class="code">{{ cycleToken }}</strong>
+              </div>
+              <small class="cycle-auto-box__hint">This number is automatically locked and assigned for this
+                bicycle.</small>
+            </div>
+          </div>
+          }
+
+          @if (vehicleType === "Other") {
+          <div class="other-dropdown-box mt-3 mb-2">
+            <div class="form-group">
+              <label>Select Specific Vehicle Sub-Category
+                <span class="required">*</span></label>
+              <nz-select formControlName="otherTypeDetail" class="w-full">
+                @for (item of otherVehicleTypes; track item) {
+                <nz-option [nzValue]="item" [nzLabel]="item"></nz-option>
+                }
+              </nz-select>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+      }
+
+      @if (currentStep === 1) {
+      <div class="step-pane">
+        <h3 class="section-title">
+          <span class="material-icons">inventory_2</span> Select Parking
+          Package
+        </h3>
+
+        <div class="package-cards">
+          <div class="package-card" [class.package-card--selected]="packageType === 'Daily'"
+            (click)="regForm.get('packageType')?.setValue('Daily')">
+            <div class="package-card__header">
+              <span class="material-icons pkg-icon">today</span>
+              <h4>Daily Parking</h4>
+            </div>
+            <div class="package-card__price">
+              ৳{{
+              pricing.Daily[
+              vehicleType === "Other" ? otherTypeDetail : vehicleType
+              ]
+              }}
+              <span class="rate-sub">/ day</span>
+            </div>
+            <ul class="package-features">
+              <li>Automatic Entry & Exit Slot Token</li>
+              <li>One Day Pass — valid till exit gate checkout</li>
+              <li>Instant QR & Token generation</li>
+            </ul>
+          </div>
+
+          <div class="package-card package-card--monthly" [class.package-card--selected]="packageType === 'Monthly'"
+            (click)="regForm.get('packageType')?.setValue('Monthly')">
+            <div class="package-card__premium-badge">
+              <span class="material-icons badge-star">stars</span>
+              <span>GOLD PASS · BEST VALUE</span>
+            </div>
+            <div class="package-card__header">
+              <span class="material-icons pkg-icon">calendar_month</span>
+              <h4>Monthly Subscription</h4>
+            </div>
+            <div class="package-card__price">
+              ৳{{
+              pricing.Monthly[
+              vehicleType === "Other" ? otherTypeDetail : vehicleType
+              ]
+              }}
+              <span class="rate-sub">/ month</span>
+            </div>
+            <ul class="package-features">
+              <li>Dedicated Reserved Slot (Max 50)</li>
+              <li>24/7 Unlimited In-Out access</li>
+              <li>Auto-calculated Start & End Date</li>
+            </ul>
+          </div>
+        </div>
+
+        @if (packageType === "Monthly") {
+        <div class="monthly-options mt-4">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Duration (Months)</label>
+              <nz-select formControlName="durationMonths" class="w-full">
+                <nz-option [nzValue]="1" nzLabel="1 Month"></nz-option>
+                <nz-option [nzValue]="2" nzLabel="2 Months"></nz-option>
+                <nz-option [nzValue]="3" nzLabel="3 Months (Quarterly)"></nz-option>
+                <nz-option [nzValue]="6" nzLabel="6 Months (Half-Yearly)"></nz-option>
+                <nz-option [nzValue]="12" nzLabel="12 Months (Yearly)"></nz-option>
+              </nz-select>
+            </div>
+            <div class="form-group">
+              <label>Start Date</label>
+              <nz-date-picker formControlName="startDate" class="w-full"></nz-date-picker>
+            </div>
+          </div>
+
+          <div class="validity-banner mt-3">
+            <span class="material-icons">event_available</span>
+            <div>
+              <strong>Calculated Subscription Validity:</strong>
+              <span>Valid from today until
+                <strong class="text-aqua">{{
+                  currentEndDate
+                  }}</strong></span>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+      }
+
+      @if (currentStep === 2) {
+      <div class="step-pane">
+        <h3 class="section-title">
+          <span class="material-icons">fact_check</span> Review Registration
+          Details
+        </h3>
+        <div class="summary-box">
+          <div class="summary-section">
+            <h4>Customer & Vehicle</h4>
+
+            @if (isSuperAdmin && selectedOwner) {
+            <div class="summary-row">
+              <span>Owner:</span>
+              <strong>{{ selectedOwner.fullName }} ({{ selectedOwner.username }})</strong>
+            </div>
+            }
+
+            <div class="summary-row">
+              <span>Customer Name:</span>
+              <strong>{{ regForm.value.customerName }}</strong>
+            </div>
+
+            <div class="summary-row">
+              <span>Mobile Number:</span>
+              <strong>{{ regForm.value.mobileNumber }}</strong>
+            </div>
+
+            <div class="summary-row">
+              <span>Vehicle Number:</span>
+              <strong>{{ regForm.value.vehicleNumber }}</strong>
+            </div>
+
+            <div class="summary-row">
+              <span>Vehicle Type:</span>
+              <strong>
+                {{ regForm.value.vehicleType
+                }}{{
+                regForm.value.vehicleType === "Other"
+                ? " (" + otherTypeDetail + ")"
+                : ""
+                }}
+              </strong>
+            </div>
+
+            @if (regForm.value.vehicleModel) {
+            <div class="summary-row">
+              <span>Model:</span>
+              <strong>{{ regForm.value.vehicleModel }}</strong>
+            </div>
+            }
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-section">
+            <h4>Package & Slot Allocation</h4>
+
+            <div class="summary-row">
+              <span>Package Type:</span>
+              <nz-tag nzColor="blue" class="package-tag">
+                {{ regForm.value.packageType }}
+              </nz-tag>
+            </div>
+
+            @if (packageType === "Monthly") {
+            <div class="summary-row">
+              <span>Duration:</span>
+              <strong>{{ durationMonths }} Month(s)</strong>
+            </div>
+
+            <div class="summary-row">
+              <span>Valid Until:</span>
+              <strong class="text-aqua">{{ currentEndDate }}</strong>
+            </div>
+            }
+
+            <div class="summary-row total-row">
+              <span>Total Amount:</span>
+              <span class="amount-val">৳{{ totalAmount }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+
+      @if (currentStep === 3) {
+      <div class="step-pane">
+        <h3 class="section-title">
+          <span class="material-icons">payments</span> Select Payment Method
+        </h3>
+
+        @if (renewRecordId) {
+        <div class="renew-info-banner mb-4">
+          <span class="material-icons">autorenew</span>
+          <div>
+            <strong>Renewing Subscription</strong>
+            <p>
+              {{ regForm.value.customerName }} ·
+              {{ regForm.value.vehicleNumber }} ({{
+              regForm.value.vehicleType
+              }})
+            </p>
+            <small>Same token will be re-activated with a new slot
+              assignment.</small>
+          </div>
+        </div>
+        }
+
+        <div class="payment-methods">
+          <div class="payment-chip payment-chip--cash" [class.payment-chip--selected]="
+                regForm.get('paymentMethod')?.value === 'Cash'
+              " (click)="regForm.get('paymentMethod')?.setValue('Cash')">
+            <div class="method-icon-circle cash-circle">
+              <span class="material-icons">payments</span>
+            </div>
+            <div class="method-text-col">
+              <span class="method-name">Cash</span>
+              <small class="method-sub">Counter Payment</small>
+            </div>
+          </div>
+
+          <div class="payment-chip payment-chip--bkash" [class.payment-chip--selected]="
+                regForm.get('paymentMethod')?.value === 'bKash'
+              " (click)="regForm.get('paymentMethod')?.setValue('bKash')">
+            <div class="method-logo-box bkash-box">
+              <span class="logo-text">bKash</span>
+            </div>
+            <div class="method-text-col">
+              <span class="method-name">bKash</span>
+              <small class="method-sub">Send Money / Merchant</small>
+            </div>
+          </div>
+
+          <div class="payment-chip payment-chip--nagad" [class.payment-chip--selected]="
+                regForm.get('paymentMethod')?.value === 'Nagad'
+              " (click)="regForm.get('paymentMethod')?.setValue('Nagad')">
+            <div class="method-logo-box nagad-box">
+              <span class="logo-text">Nagad</span>
+            </div>
+            <div class="method-text-col">
+              <span class="method-name">Nagad</span>
+              <small class="method-sub">Send Money</small>
+            </div>
+          </div>
+
+          <div class="payment-chip payment-chip--rocket" [class.payment-chip--selected]="
+                regForm.get('paymentMethod')?.value === 'Rocket'
+              " (click)="regForm.get('paymentMethod')?.setValue('Rocket')">
+            <div class="method-logo-box rocket-box">
+              <span class="logo-text">Rocket</span>
+            </div>
+            <div class="method-text-col">
+              <span class="method-name">Rocket</span>
+              <small class="method-sub">DBBL Mobile</small>
+            </div>
+          </div>
+        </div>
+
+        @if (regForm.get("paymentMethod")?.value !== "Cash") {
+        <div class="online-payment-card mt-4">
+          <div class="online-badge">
+            <span class="material-icons">verified_user</span>
+            {{ paymentMethodLabel(regForm.get("paymentMethod")?.value) }} Payment Account
+          </div>
+          <div class="online-details">
+            <div class="online-row">
+              <span class="label">Send Money / Merchant Payment Number:</span>
+              <div class="phone-display">
+                <span class="material-icons phone-icon">phone_android</span>
+                <strong class="phone-number">{{
+                  onlinePaymentNumber
+                  }}</strong>
+                <span class="network-tag">{{ paymentMethodLabel(regForm.get("paymentMethod")?.value) }} Personal /
+                  Agent</span>
+              </div>
+            </div>
+            <div class="online-instructions">
+              <span class="material-icons info-icon">info</span>
+              <p>
+                Pay <strong>৳{{ totalAmount }}</strong> to the number above
+                using your <strong>{{ paymentMethodLabel(regForm.get("paymentMethod")?.value) }}</strong>
+                app or by dialing. After a successful payment, enter the
+                Transaction ID (TrxID) below.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="trx-box mt-4">
+          <label>Transaction ID (TrxID) <span class="required">*</span></label>
+          <input nz-input formControlName="transactionId" placeholder="e.g. 8A7K9P2X5Q" style="text-transform: uppercase" (input)="onTransactionIdInput($event)" />
+          <small class="helper-text">Enter the Transaction ID received from
+            {{ paymentMethodLabel(regForm.get("paymentMethod")?.value) }} SMS.</small>
+        </div>
+        }
+
+        <div class="payment-callout mt-4">
+          <span class="material-icons">verified</span>
+          <div>
+            <strong>Amount to collect: ৳{{ totalAmount }}</strong>
+            <p>
+              A parking slot will be assigned automatically, and a unique
+              token will be generated once you confirm.
+            </p>
+          </div>
+        </div>
+      </div>
+      }
+
+      @if (currentStep === 4 && completedRecord) {
+      <div class="confirmation-pane">
+        <div class="success-banner">
+          <span class="material-icons success-icon">check_circle</span>
+          <h3>Registration Successful!</h3>
+          <p>Your parking slot has been assigned and your token is ready.</p>
+        </div>
+
+        <div class="ticket-top-bar no-print">
+          <div class="top-bar-status">
+            <span class="material-icons status-icon">verified</span> Official Token Generated
+          </div>
+          <button nz-button type="button" nzType="primary" class="aqua-btn print-action-btn" (click)="printInvoice()">
+            <span class="material-icons btn-icon">print</span> Print Invoice
+          </button>
+        </div>
+
+        <div class="ticket-card" id="official-ticket-card">
+          <div class="ticket-header-brand">
+            <img [src]="brandLogo" alt="Smart Parking Management" class="brand-logo" />
+            <p class="brand-subtitle">Official Parking Pass &amp; Invoice</p>
+          </div>
+
+          <div class="ticket-token">
+            <span class="token-label">SERIAL #{{ completedRecord.listSl ?? completedRecord.serialNo }}</span>
+            <span class="token-code">{{ completedRecord.token }}</span>
+            <div class="slot-badge marked-slot-banner">
+              <span class="material-icons">local_parking</span>
+              FLOOR - {{ getFloorNameForSlot(completedRecord.assignedSlot) }} &bull; ZONE - {{
+              getZoneName(completedRecord.assignedSlot) }} &bull; SLOT - {{ completedRecord.assignedSlot }}
+            </div>
+          </div>
+
+          @if (completedRecord.qrCodeUrl) {
+          <div class="ticket-qr">
+            <img [src]="completedRecord.qrCodeUrl" alt="QR Code" />
+
+          </div>
+          }
+
+          <div class="ticket-operator-meta">
+            <div class="meta-item">
+              <span class="meta-lbl"><span class="material-icons meta-icon">schedule</span> Date &amp; Time:</span>
+              <strong class="meta-val">{{ completedRecord.createdAt }}</strong>
+            </div>
+            <div class="meta-item">
+              <span class="meta-lbl"><span class="material-icons meta-icon">badge</span> Entry By:</span>
+              @if (currentUser()?.avatarUrl) {
+                <img [src]="currentUser()?.avatarUrl" alt="Avatar" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;" />
+              }
+              <strong class="meta-val operator-tag">{{ completedRecord.approvedBy || 'Smart Parking System' }}</strong>
+            </div>
+          </div>
+
+          <div class="ticket-structured-details">
+            <div class="detail-section-card">
+              <div class="section-card-header">
+                <span class="material-icons">person</span> Customer Details
+              </div>
+              <div class="section-card-body">
+                <div class="detail-pair">
+                  <span class="label">Name</span>
+                  <strong class="value">{{
+                    completedRecord.customerName
+                    }}</strong>
+                </div>
+                <div class="detail-pair">
+                  <span class="label">Mobile Number</span>
+                  <strong class="value">{{
+                    completedRecord.mobileNumber
+                    }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section-card">
+              <div class="section-card-header">
+                <span class="material-icons">directions_car</span> Vehicle
+                Details
+              </div>
+              <div class="section-card-body">
+                <div class="detail-pair">
+                  <span class="label">Vehicle Number</span>
+                  <strong class="value highlight-plate">{{
+                    completedRecord.vehicleNumber
+                    }}</strong>
+                </div>
+                <div class="detail-pair">
+                  <span class="label">Vehicle Type</span>
+                  <strong class="value">
+                    {{ completedRecord.vehicleType
+                    }}{{
+                    completedRecord.otherTypeDetail
+                    ? " (" + completedRecord.otherTypeDetail + ")"
+                    : ""
+                    }}
+                  </strong>
+                </div>
+                <div class="detail-pair">
+                  <span class="label">Model / Brand</span>
+                  <strong class="value">{{
+                    (completedRecord.vehicleModel && completedRecord.vehicleModel.trim())
+                    ? completedRecord.vehicleModel.trim()
+                    : 'None'
+                    }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section-card">
+              <div class="section-card-header">
+                <span class="material-icons">local_parking</span> Parking &amp;
+                Package Details
+              </div>
+              <div class="section-card-body">
+                <div class="detail-pair">
+                  <span class="label">Floor, Zone &amp; Slot</span>
+                  <span class="marked-slot-pill">
+                    <span class="material-icons slot-check-icon">local_parking</span>
+                    {{ getFloorNameForSlot(completedRecord.assignedSlot) }} · {{
+                    getZoneName(completedRecord.assignedSlot) }} · {{ completedRecord.assignedSlot }}
+                  </span>
+                </div>
+                <div class="detail-pair">
+                  <span class="label">Package Type</span>
+                  @if (completedRecord.packageType === "Monthly") {
+                  <span class="marked-package-monthly">
+                    <span class="material-icons pkg-star-icon">verified</span>
+                    Monthly Pass (Active)
+                  </span>
+                  } @else {
+                  <span class="marked-package-daily">Daily Token Pass</span>
+                  }
+                </div>
+                @if (completedRecord.packageType === "Monthly") {
+                <div class="detail-pair">
+                  <span class="label">Start Date</span>
+                  <strong class="value">{{
+                    completedRecord.startDate || "Today"
+                    }}</strong>
+                </div>
+                <div class="detail-pair">
+                  <span class="label">Expiry Date</span>
+                  <strong class="value text-aqua">{{
+                    completedRecord.endDate
+                    }}</strong>
+                </div>
+                }
+                <div class="detail-pair">
+                  <span class="label">Validity Status</span>
+                  <span class="value">{{
+                    completedRecord.packageType === "Monthly"
+                    ? "Active 30 Days"
+                    : "One Day Pass"
+                    }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-section-card">
+              <div class="section-card-header">
+                <span class="material-icons">payments</span> Payment Details
+              </div>
+              <div class="section-card-body">
+                <div class="detail-pair">
+                  <span class="label">Total Amount</span>
+                  <strong class="value amount-tag">৳{{ completedRecord.amount }}</strong>
+                </div>
+                <div class="detail-pair">
+                  <span class="label">Payment Method</span>
+                  <strong class="value">{{
+                    paymentMethodLabel(completedRecord.paymentMethod)
+                    }}</strong>
+                </div>
+                @if (
+                completedRecord.paymentMethod !== "Cash" &&
+                completedRecord.transactionId
+                ) {
+                <div class="detail-pair">
+                  <span class="label">Transaction ID (TrxID)</span>
+                  <strong class="value font-mono">{{
+                    completedRecord.transactionId
+                    }}</strong>
+                </div>
+                }
+                <div class="detail-pair">
+                  <span class="label">Payment Status</span>
+                  <span class="paid-badge">
+                    <span class="material-icons">check_circle</span> <span class="paid-text">Paid</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="confirmation-actions">
+          <button nz-button nzType="primary" class="aqua-btn confirmation-btn" (click)="downloadInvoice()">
+            <span class="material-icons btn-icon">download</span> Download
+            Official Invoice (PDF)
+          </button>
+          <button nz-button nzType="default" class="btn-register-another confirmation-btn" (click)="resetForm()">
+            <span class="material-icons btn-icon-left">arrow_back</span>
+            Register Another
+          </button>
+          <button nz-button nzType="primary" class="aqua-btn confirmation-btn" (click)="goToParkingArea()">
+            <span class="material-icons btn-icon">local_parking</span> View in Parking Area
+          </button>
+        </div>
+      </div>
+      }
+    </form>
+  </div>
+
+  @if (currentStep < 4) { <div class="form-navigation-footer">
+    @if (renewRecordId && currentStep === 3) {
+    <button nz-button nzType="default" class="back-btn" (click)="resetForm()">
+      <span class="material-icons btn-icon-left">arrow_back</span>
+      Back to Step 1
+    </button>
+    } @else {
+    <button nz-button nzType="default" class="back-btn" [disabled]="currentStep === 0" (click)="prevStep()">
+      <span class="material-icons btn-icon-left">arrow_back</span>
+      Back
+    </button>
+    }
+
+    @if (currentStep < 3) { <button nz-button nzType="primary" class="aqua-btn" (click)="nextStep()">
+      Next Step
+      <span class="material-icons btn-icon-right">arrow_forward</span>
+      </button>
+      }
+
+      @if (currentStep === 3) {
+      <button nz-button nzType="primary" class="aqua-btn" [nzLoading]="isSubmitting"
+        (click)="confirmAndGenerateToken()">
+        <span class="material-icons btn-icon">task_alt</span>
+        {{
+        renewRecordId
+        ? "Renew & Re-activate Token"
+        : "Approve & Generate Token"
+        }}
+      </button>
+      }
+</div>
+}
+</div>

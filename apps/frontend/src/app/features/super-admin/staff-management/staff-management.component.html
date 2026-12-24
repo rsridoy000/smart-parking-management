@@ -1,0 +1,418 @@
+<div class="staff-container">
+  @if (toastMessage()) {
+    <div class="toast-alert">
+      <span class="material-icons">info</span>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <div class="page-header">
+    <div class="page-header__left">
+      <div class="page-header__icon">
+        <span class="material-icons">{{ config().icon }}</span>
+      </div>
+      <div>
+        <h1 class="page-header__title">{{ pageTitle() }}</h1>
+        <p class="page-header__subtitle">{{ pageSubtitle() }}</p>
+      </div>
+    </div>
+    <div class="page-header__right">
+      <button class="btn btn--primary" (click)="openAddModal()">
+        <span>{{ config().addButtonLabel }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-mini-card">
+      <span class="kpi-mini-card__label">{{ config().kpiTotalLabel }}</span>
+      <span [class]="'kpi-mini-card__val ' + config().kpiTotalClass">{{ totalStaff() }}</span>
+    </div>
+    <div class="kpi-mini-card">
+      <span class="kpi-mini-card__label">{{ config().kpiActiveLabel }}</span>
+      <span class="kpi-mini-card__val text-green">{{ activeStaff() }}</span>
+    </div>
+    <div class="kpi-mini-card">
+      <span class="kpi-mini-card__label">{{ config().kpiInactiveLabel }}</span>
+      <span class="kpi-mini-card__val text-amber">{{ inactiveStaff() }}</span>
+    </div>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="search-box">
+      <span class="material-icons">search</span>
+      <input
+        type="text"
+        [placeholder]="config().searchPlaceholder"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+      @if (searchQuery()) {
+        <button class="search-box__clear" (click)="searchQuery.set('')">
+          <span class="material-icons">close</span>
+        </button>
+      }
+    </div>
+
+    <div class="filter-group">
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'all'"
+        (click)="statusFilter.set('all')"
+      >
+        All ({{ totalStaff() }})
+      </button>
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'active'"
+        (click)="statusFilter.set('active')"
+      >
+        Active ({{ activeStaff() }})
+      </button>
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'inactive'"
+        (click)="statusFilter.set('inactive')"
+      >
+        Inactive ({{ inactiveStaff() }})
+      </button>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-responsive">
+      <table class="staff-table">
+        <thead>
+          <tr>
+            <th class="col-serial">Serial #</th>
+            <th>{{ config().profileColumnLabel }}</th>
+            <th>Gmail</th>
+            <th>Username</th>
+            <th>Mobile Number</th>
+            <th>Owner / Property</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of staffList(); track item.member.id) {
+            <tr>
+              <td class="col-serial">
+                <span class="serial-badge">#{{ item.serial < 10 ? '0' + item.serial : item.serial }}</span>
+              </td>
+
+              <td>
+                <div class="user-cell">
+                  <div class="user-avatar" [style.background-color]="item.member.avatarUrl ? 'transparent' : item.member.avatarColor" style="overflow:hidden;">
+                    @if (item.member.avatarUrl) {
+                      <img [src]="item.member.avatarUrl" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                    } @else {
+                      {{ getInitials(item.member.name) }}
+                    }
+                  </div>
+                  <div class="user-cell__info">
+                    <span class="user-name">{{ item.member.name }}</span>
+                    <span class="user-id">{{ item.member.staffCode || config().staffCodePrefix + (item.serial < 10 ? '00' + item.serial : '0' + item.serial) }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td>
+                <div class="gmail-clickable" (click)="copyGmail(item.member.gmail, $event)" title="Click to copy Gmail">
+                  <span class="material-icons">mail_outline</span>
+                  <span class="gmail-text">{{ item.member.gmail }}</span>
+                  @if (copiedGmail() === item.member.gmail) {
+                    <span class="copied-pill">Copied!</span>
+                  }
+                </div>
+              </td>
+
+              <td>
+                <div class="username-pill">
+                  <span class="material-icons">alternate_email</span>
+                  <strong>{{ item.member.username }}</strong>
+                </div>
+              </td>
+
+              <td>
+                <div class="phone-cell">
+                  <span class="material-icons">phone_iphone</span>
+                  <span>{{ item.member.phone }}</span>
+                </div>
+              </td>
+
+              <td>
+                <div class="building-cell">
+                  <span class="material-icons">apartment</span>
+                  <span>
+                    <strong>{{ item.owner.fullName }}</strong><br />
+                    <span>{{ item.owner.assignedBuilding }}</span>
+                  </span>
+                </div>
+              </td>
+
+              <td>
+                <button
+                  class="status-toggle-btn"
+                  [class.status-toggle-btn--active]="item.member.status === 'active'"
+                  [class.status-toggle-btn--inactive]="item.member.status !== 'active'"
+                  (click)="toggleStaffStatus(item.owner.id, item.member.id)"
+                  title="Click to toggle Active/Inactive"
+                >
+                  <span class="status-dot"></span>
+                  <span>{{ item.member.status === 'active' ? 'Active' : 'Inactive' }}</span>
+                </button>
+              </td>
+
+              <td class="text-right">
+                <div class="action-buttons">
+                  <button class="action-btn action-btn--view" [title]="'View ' + config().singularLabel" (click)="openViewModal(item)">
+                    <span class="material-icons">visibility</span>
+                  </button>
+                  <button class="action-btn action-btn--edit" [title]="'Edit ' + config().singularLabel" (click)="openEditModal(item)">
+                    <span class="material-icons">edit</span>
+                  </button>
+                  <button class="action-btn action-btn--delete" [title]="'Delete ' + config().singularLabel" (click)="openDeleteModal(item.member, item.owner.id)">
+                    <span class="material-icons">delete_outline</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9">
+                <div class="empty-state">
+                  <span class="material-icons">{{ config().icon }}</span>
+                  <h3>{{ config().emptyTitle }}</h3>
+                  <p>{{ config().emptyText }}</p>
+                  <button class="btn btn--primary" (click)="openAddModal()">
+                    <span>{{ config().emptyAddLabel }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (isModalOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="modal-dialog modal-dialog--md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__title-group">
+          <span class="material-icons">{{ isEditing() ? 'edit' : 'person_add' }}</span>
+          <h2>{{ isEditing() ? config().modalEditTitle : config().modalAddTitle }}</h2>
+        </div>
+        <button class="modal-close-btn" (click)="closeModal()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <form [formGroup]="staffForm" (ngSubmit)="onSubmit()" class="modal-form">
+        @if (formError()) {
+          <div style="background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+            <span class="material-icons" style="font-size:18px;">error_outline</span>
+            <span>{{ formError() }}</span>
+          </div>
+        }
+        <div class="form-banner">
+          <span class="material-icons">vpn_key</span>
+          <div>
+            <strong>{{ config().bannerTitle }}</strong>
+            <p>{{ config().bannerText }}</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          @if (currentRole() === 'super-admin') {
+            <div class="form-group form-group--full">
+              <label>Assigned Owner &amp; Property @if (!isEditing()) {<span class="required">*</span>}</label>
+              <select formControlName="ownerId" class="form-select">
+                @for (owner of allOwners(); track owner.id) {
+                  <option [value]="owner.id">{{ owner.fullName }} — {{ owner.assignedBuilding }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div class="form-group">
+            <label>Full Name @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">person</span>
+              <input type="text" formControlName="name" [placeholder]="config().namePlaceholder" />
+            </div>
+            @if (staffForm.get('name')?.touched && staffForm.get('name')?.invalid) {
+              <span class="form-error">Name required (min 3 chars).</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Gmail / Email @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">mail</span>
+              <input type="email" formControlName="gmail" [attr.autocomplete]="config().disableAutocomplete ? 'off' : null" [placeholder]="config().gmailPlaceholder" />
+            </div>
+            @if (staffForm.get('gmail')?.touched && staffForm.get('gmail')?.invalid) {
+              <span class="form-error">Valid Gmail address required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Username @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">alternate_email</span>
+              <input type="text" formControlName="username" [attr.autocomplete]="config().disableAutocomplete ? 'off' : null" [placeholder]="config().usernamePlaceholder"
+                (input)="onUsernameInput($event)"
+                style="text-transform: lowercase"
+                [readonly]="isEditing() && currentRole() !== 'super-admin'" [title]="isEditing() && currentRole() !== 'super-admin' ? 'Username is fixed and cannot be changed' : ''"
+                [style.background]="isEditing() && currentRole() !== 'super-admin' ? '#f1f5f9' : ''" />
+            </div>
+            @if (staffForm.get('username')?.touched && staffForm.get('username')?.invalid) {
+              <span class="form-error">Username required.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Password (pass) @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">lock</span>
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                [attr.autocomplete]="config().disableAutocomplete ? 'new-password' : null"
+                [placeholder]="isEditing() ? 'Leave blank to keep current password' : config().passwordPlaceholder"
+              />
+              <button type="button" class="password-toggle-btn" (click)="showPassword.set(!showPassword())">
+                <span class="material-icons">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+            @if (staffForm.get('password')?.touched && staffForm.get('password')?.invalid) {
+              <span class="form-error">Password required (min 4 chars).</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Mobile Number (11 digits) @if (!isEditing()) {<span class="required">*</span>}</label>
+            <div class="input-with-icon">
+              <span class="material-icons">phone_iphone</span>
+              <input
+                type="tel"
+                formControlName="phone"
+                maxlength="11"
+                (input)="onPhoneInput($event)"
+                [placeholder]="config().phonePlaceholder"
+              />
+            </div>
+            @if (staffForm.get('phone')?.touched && staffForm.get('phone')?.invalid) {
+              <span class="form-error">Must be 11 digits (e.g. 01XXXXXXXXX).</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Account Status</label>
+            <select formControlName="status" class="form-select">
+              <option value="active">{{ config().activeStatusLabel }}</option>
+              <option value="inactive">Inactive (Suspended)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn--outline" (click)="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn--primary">
+            <span class="material-icons">save</span>
+            <span>{{ isEditing() ? config().submitEditLabel : config().submitAddLabel }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (isDeleteOpen() && deleteTarget()) {
+  <div class="modal-backdrop" (click)="cancelDelete()">
+    <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+      <div class="delete-confirm-content">
+        <div class="delete-confirm-icon">
+          <span class="material-icons">warning</span>
+        </div>
+        <h3>Delete {{ config().singularLabel }}?</h3>
+        <p>Are you sure you want to remove <strong>{{ deleteTarget()!.member.name }}</strong>?</p>
+        <div class="delete-confirm-actions">
+          <button class="btn btn--outline" (click)="cancelDelete()">Cancel</button>
+          <button class="btn btn--danger" (click)="confirmDelete()">
+            <span class="material-icons">delete</span>
+            <span>Yes, Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (isViewOpen() && viewTarget()) {
+  <div class="modal-backdrop modal-backdrop--fullscreen" (click)="closeViewModal()">
+    <div class="modal-dialog modal-dialog--view" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__title-group">
+          <span class="material-icons">visibility</span>
+          <div>
+            <h2>{{ config().singularLabel }} Details</h2>
+            <p class="modal-subtitle">Owner: {{ viewTarget()!.owner.fullName }} &bull; {{ viewTarget()!.owner.assignedBuilding }}</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" (click)="closeViewModal()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <div class="modal-form">
+        <div class="view-grid">
+          <div class="view-row">
+            <span class="view-row__label">Full Name</span>
+            <span class="view-row__value">{{ viewTarget()!.member.name }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Username</span>
+            <span class="view-row__value">&#64;{{ viewTarget()!.member.username }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Gmail</span>
+            <span class="view-row__value">{{ viewTarget()!.member.gmail }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Mobile</span>
+            <span class="view-row__value">{{ viewTarget()!.member.phone }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Staff Code</span>
+            <span class="view-row__value">{{ viewTarget()!.member.staffCode || '—' }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Status</span>
+            <span class="view-row__value">{{ viewTarget()!.member.status === 'active' ? 'Active' : 'Inactive' }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Joined</span>
+            <span class="view-row__value">{{ viewTarget()!.member.joinedDate }}</span>
+          </div>
+          <div class="view-row">
+            <span class="view-row__label">Owner</span>
+            <span class="view-row__value">{{ viewTarget()!.owner.fullName }} (&#64;{{ viewTarget()!.owner.username }})</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn--outline" (click)="closeViewModal()">Close</button>
+          <button type="button" class="btn btn--primary" (click)="openEditFromView()">
+            <span class="material-icons">edit</span>
+            <span>Edit {{ config().singularLabel }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

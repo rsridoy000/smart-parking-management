@@ -1,0 +1,145 @@
+<div class="pass-page" *ngIf="passData; else errorBlock">
+  <div class="ticket-card" id="pass-ticket-card">
+    <div class="ticket-header-brand">
+      <img [src]="brandLogo" alt="Smart Parking Management" class="brand-logo" />
+      <p class="brand-subtitle">Official Parking Pass &amp; Invoice</p>
+    </div>
+
+    <div class="ticket-token">
+      <span class="token-label">SERIAL #{{ passData.listSl ?? passData.serial }}</span>
+      <span class="token-code">{{ passData.token }}</span>
+      <div class="slot-badge marked-slot-banner">
+        <span class="material-icons">local_parking</span>
+        FLOOR - {{ passData.floor || '—' }} &bull; ZONE - {{ passData.zone || '—' }} &bull; SLOT - {{ passData.slot }}
+      </div>
+    </div>
+
+    <div class="ticket-operator-meta">
+      <div class="meta-item">
+        <span class="meta-lbl"><span class="material-icons meta-icon">schedule</span> Date &amp; Time:</span>
+        <strong class="meta-val">{{ passData.date }}</strong>
+      </div>
+      <div class="meta-item">
+        <span class="meta-lbl"><span class="material-icons meta-icon">badge</span> Entry By:</span>
+        <strong class="meta-val operator-tag">{{ passData.approvedBy || 'Smart Parking System' }}</strong>
+      </div>
+    </div>
+
+    <div class="ticket-structured-details">
+      <div class="detail-section-card">
+        <div class="section-card-header">
+          <span class="material-icons">person</span> Customer Details
+        </div>
+        <div class="section-card-body">
+          <div class="detail-pair">
+            <span class="label">Name</span>
+            <strong class="value">{{ passData.name }}</strong>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Mobile Number</span>
+            <strong class="value">{{ passData.mobile }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section-card">
+        <div class="section-card-header">
+          <span class="material-icons">directions_car</span> Vehicle Details
+        </div>
+        <div class="section-card-body">
+          <div class="detail-pair">
+            <span class="label">Vehicle Number</span>
+            <strong class="value highlight-plate">{{ passData.vehicle }}</strong>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Vehicle Type</span>
+            <strong class="value">{{ passData.type }}</strong>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Model / Brand</span>
+            <strong class="value">{{ (passData.model && passData.model.trim()) ? passData.model.trim() : 'None' }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section-card">
+        <div class="section-card-header">
+          <span class="material-icons">local_parking</span> Parking &amp; Package Details
+        </div>
+        <div class="section-card-body">
+          <div class="detail-pair">
+            <span class="label">Floor, Zone &amp; Slot</span>
+            <span class="marked-slot-pill">
+              <span class="material-icons slot-check-icon">local_parking</span>
+              {{ passData.floor || '—' }} · {{ passData.zone || '—' }} · {{ passData.slot }}
+            </span>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Package Type</span>
+            <span *ngIf="passData.pkg === 'Monthly'" class="marked-package-monthly">
+              <span class="material-icons pkg-star-icon">verified</span>
+              Monthly Pass (Active)
+            </span>
+            <span *ngIf="passData.pkg !== 'Monthly'" class="marked-package-daily">Daily Token Pass</span>
+          </div>
+          <div class="detail-pair" *ngIf="passData.pkg === 'Monthly' && passData.startDate">
+            <span class="label">Start Date</span>
+            <strong class="value">{{ passData.startDate }}</strong>
+          </div>
+          <div class="detail-pair" *ngIf="passData.pkg === 'Monthly' && (passData.endDate || passData.validity)">
+            <span class="label">Expiry Date</span>
+            <strong class="value text-aqua">{{ passData.endDate || passData.validity }}</strong>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Validity Status</span>
+            <strong class="value text-aqua">{{ passData.pkg === 'Monthly' ? 'Active 30 Days' : (passData.validity || 'One Day Pass') }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section-card">
+        <div class="section-card-header">
+          <span class="material-icons">payments</span> Payment Details
+        </div>
+        <div class="section-card-body">
+          <div class="detail-pair">
+            <span class="label">Total Amount</span>
+            <strong class="value amount-tag">৳{{ passData.amount }}</strong>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Payment Method</span>
+            <strong class="value">{{ paymentMethodLabel(passData.payment) }}</strong>
+          </div>
+          <div class="detail-pair">
+            <span class="label">Payment Status</span>
+            <span class="paid-badge">
+              <span class="material-icons">check_circle</span> <span class="paid-text">Paid</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-bar no-print">
+    <button class="download-btn print-btn" (click)="printPass()">
+      <span class="material-icons">print</span> Print Invoice
+    </button>
+    <button class="download-btn" (click)="downloadPdf()">
+      <span class="material-icons">download</span> Download Official Invoice (PDF)
+    </button>
+  </div>
+</div>
+
+<ng-template #errorBlock>
+  <div class="error-page" *ngIf="loading">
+    <span class="material-icons error-icon">hourglass_empty</span>
+    <h2>Verifying Pass</h2>
+    <p>Checking this pass with the parking system...</p>
+  </div>
+  <div class="error-page" *ngIf="!loading">
+    <span class="material-icons error-icon">error_outline</span>
+    <h2>Invalid or Expired Pass</h2>
+    <p>This pass could not be verified. It may be fake, expired, or already exited.</p>
+  </div>
+</ng-template>

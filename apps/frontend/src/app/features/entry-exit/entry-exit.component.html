@@ -1,0 +1,788 @@
+<div class="guard-ee-container">
+
+  
+
+  @if (actionMessage) {
+  <div class="action-alert" [ngClass]="'action-alert--' + actionMessage.type">
+    <span class="material-icons">
+      {{ actionMessage.type === 'success' ? 'check_circle' : actionMessage.type === 'error' ? 'error' : 'info' }}
+    </span>
+    <span>{{ actionMessage.text }}</span>
+  </div>
+  }
+
+
+  @if (activeView() === 'main') {
+  <div class="terminal-main-view">
+
+    <div class="guard-overview-row">
+      <div class="guard-stat-card guard-stat-card--in">
+        <div class="guard-stat-icon">
+          <span class="material-icons">login</span>
+        </div>
+        <div class="guard-stat-body">
+          <span class="guard-stat-val">{{ todayInCount() }}</span>
+          <span class="guard-stat-label">Today's Check-In</span>
+        </div>
+      </div>
+      <div class="guard-stat-card guard-stat-card--parked">
+        <div class="guard-stat-icon">
+          <span class="material-icons">local_parking</span>
+        </div>
+        <div class="guard-stat-body">
+          <span class="guard-stat-val">{{ activeParkedCount() }}</span>
+          <span class="guard-stat-label">Currently Parked</span>
+        </div>
+      </div>
+      <div class="guard-stat-card guard-stat-card--out">
+        <div class="guard-stat-icon">
+          <span class="material-icons">logout</span>
+        </div>
+        <div class="guard-stat-body">
+          <span class="guard-stat-val">{{ todayExitCount() }}</span>
+          <span class="guard-stat-label">Today's Exit</span>
+        </div>
+      </div>
+      <div class="guard-stat-card guard-stat-card--guard">
+        <div class="guard-stat-icon" style="overflow:hidden;">
+          @if (roleService.currentUser()?.avatarUrl) {
+            <img [src]="roleService.currentUser()?.avatarUrl" alt="Avatar" style="width:100%;height:100%;object-fit:cover;display:block;" />
+          } @else {
+            <span class="material-icons">security</span>
+          }
+        </div>
+        <div class="guard-stat-body">
+          <span class="guard-stat-val guard-stat-name">{{ guardName() }}</span>
+          <span class="guard-stat-label">On Duty </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-hero-card">
+
+
+      <div class="hero-actions-center">
+        <button type="button" class="btn-hero-action btn-hero-action--checkin" (click)="goToPage('checkin')">
+          <div class="hero-icon-bubble">
+            <span class="material-icons">login</span>
+          </div>
+          <div class="hero-text-wrap">
+            <span class="hero-title">Check-In</span>
+          </div>
+        </button>
+
+        <button type="button" class="btn-hero-action btn-hero-action--exit" (click)="goToPage('exit')">
+          <div class="hero-icon-bubble">
+            <span class="material-icons">logout</span>
+          </div>
+          <div class="hero-text-wrap">
+            <span class="hero-title">Exit</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="vehicle-history-search-box">
+        <label class="search-box-label">
+          <span class="material-icons text-cyan">manage_search</span>
+          <span>Search Vehicle Movement History:</span>
+        </label>
+        <div class="search-input-wrap">
+          <span class="material-icons search-icon">search</span>
+          <input type="text" class="hero-search-input" [ngModel]="recordsSearchQuery()"
+            (ngModelChange)="recordsSearchQuery.set($event)"
+            placeholder="Enter vehicle plate number or token to view...">
+          @if (recordsSearchQuery()) {
+          <button type="button" class="btn-clear-search" (click)="clearSearch()" title="Clear Search">
+            <span class="material-icons">close</span>
+            <span>Clear</span>
+          </button>
+          }
+        </div>
+
+        @if (recordsSearchQuery()) {
+        <div class="search-result-strip">
+          <span class="material-icons text-cyan">history</span>
+          <span>Showing search results for: <strong>"{{ recordsSearchQuery() }}"</strong> ({{ filteredRecords().length
+            }} record(s) found)</span>
+        </div>
+        }
+      </div>
+    </div>
+
+    <div class="records-full-section">
+      <div class="records-full-header">
+        <div class="records-full-header__title">
+          <div class="icon-wrap">
+            <span class="material-icons text-cyan">receipt_long</span>
+          </div>
+          <div>
+            <h2>Check-In & Exit Movement Records</h2>
+            <p>Complete historical log of all vehicles checked in and checked out at the gate</p>
+          </div>
+        </div>
+
+        <div class="records-toolbar">
+          <div class="records-search-wrap">
+            <span class="material-icons search-icon">search</span>
+            <input type="text" class="records-search-input" [(ngModel)]="recordsSearchQuery"
+              placeholder="Search by Plate, Token, Slot, Driver...">
+          </div>
+
+          <div class="records-filter-pills">
+            <button type="button" class="records-pill" [class.records-pill--active]="recordsFilter() === 'All'"
+              (click)="setRecordsFilter('All')">
+              All Records ({{ vehicles().length }})
+            </button>
+            <button type="button" class="records-pill" [class.records-pill--active]="recordsFilter() === 'In'"
+              (click)="setRecordsFilter('In')">
+              <span class="pill-indicator pill-indicator--in"></span>
+              Today's In ({{ todayInCount() }})
+            </button>
+            <button type="button" class="records-pill" [class.records-pill--active]="recordsFilter() === 'Parked'"
+              (click)="setRecordsFilter('Parked')">
+              <span class="pill-indicator pill-indicator--parked"></span>
+              Currently Parked ({{ activeParkedCount() }})
+            </button>
+            <button type="button" class="records-pill" [class.records-pill--active]="recordsFilter() === 'Exited'"
+              (click)="setRecordsFilter('Exited')">
+              <span class="pill-indicator pill-indicator--out"></span>
+              Today's Out ({{ todayExitCount() }})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="records-section" class="records-table-container">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th>Serial</th>
+              <th>Category</th>
+              <th>Vehicle / Name</th>
+              <th>Token ID</th>
+              <th>Floor, Zone &amp; Slot</th>
+              <th>Package</th>
+              <th>Check-In Time</th>
+              <th>Exit Time</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (filteredRecords().length === 0) {
+            <tr>
+              <td colspan="12" class="empty-table-cell">
+                <span class="material-icons">search_off</span>
+                <p>No records found matching the filter criteria.</p>
+              </td>
+            </tr>
+            }
+
+            @for (rec of paginatedRecords(); track rec.id; let idx = $index) {
+            <tr>
+              <td>
+                <span class="rec-serial font-mono">#{{ rec.serialNo ?? ((currentPage() - 1) * pageSize() + idx + 1) }}</span>
+              </td>
+
+              <td>
+                <div class="rec-category">
+                  <span class="material-icons rec-cat-icon">{{ rec.category === 'Cycle' ? 'pedal_bike' : rec.category
+                    ===
+                    'Bike' ? 'two_wheeler' : rec.category === 'Car' ? 'directions_car' : 'directions_bus' }}</span>
+                  <span class="rec-cat-name">{{ rec.category === 'Other' && rec.subType ? rec.subType : rec.category }}</span>
+                </div>
+              </td>
+
+              <td>
+                <strong class="rec-plate">{{ rec.vehicleNumber }}</strong>
+                @if (rec.driverName) {
+                <span class="rec-driver">{{ rec.driverName }}</span>
+                }
+              </td>
+
+              <td>
+                <span class="rec-token">{{ rec.token }}</span>
+              </td>
+
+              <td>
+                <div class="fzs-box">
+                  <span class="fzs-box__floor">
+                    <span class="material-icons">layers</span>
+                    {{ rec.floorName || '—' }}
+                  </span>
+                  <div class="fzs-box__bottom">
+                    <span class="fzs-box__zone">{{ rec.zoneName || getZoneFromSlot(rec.slotNumber) }}</span>
+                    <span class="fzs-box__slot">{{ rec.slotNumber }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td style="text-align: center;">
+                @if (rec.isMemberPlan) {
+                <span class="pkg-badge pkg-badge--monthly">Monthly</span>
+                } @else {
+                <span class="pkg-badge pkg-badge--daily">Daily</span>
+                }
+              </td>
+
+              <td>
+                <div class="time-cell">
+                  <span class="time-main">{{ rec.entryTime | date:'shortTime' }}</span>
+                  <span class="time-sub">{{ rec.entryTime | date:'MMM d' }}</span>
+                </div>
+              </td>
+
+              <td>
+                @if (rec.status === 'Exited' && rec.exitTime) {
+                <div class="time-cell">
+                  <span class="time-main">{{ rec.exitTime | date:'shortTime' }}</span>
+                  <span class="time-sub">{{ rec.exitTime | date:'MMM d' }}</span>
+                </div>
+                } @else {
+                <span class="badge-live-parked">Still Parked</span>
+                }
+              </td>
+
+              <td>
+                @if (rec.isMemberPlan) {
+                <span class="badge-payment-paid" style="background:#dcfce7;color:#15803d;font-weight:700;padding:3px 8px;border-radius:4px;display:inline-flex;align-items:center;gap:3px;font-size:0.75rem">
+                  <span class="material-icons" style="font-size:14px">check_circle</span>
+                  Paid
+                </span>
+                } @else {
+                <div class="rec-fee-box">
+                  <span class="fee-val font-bold">BDT {{ rec.amount !== undefined ? (rec.entryFeePaid + rec.amount) :
+                    rec.entryFeePaid }}</span>
+                </div>
+                }
+              </td>
+
+              <td>
+                @if (rec.status === 'Parked') {
+                <span class="badge-status badge-status--parked">
+                  <span class="material-icons">login</span>
+                  Parked
+                </span>
+                } @else {
+                <span class="badge-status badge-status--exited">
+                  <span class="material-icons">logout</span>
+                  Exited
+                </span>
+                }
+              </td>
+
+              <td>
+                <div class="actions-cell">
+                  @if (rec.status === 'Parked') {
+                  <button type="button" class="btn-row-exit" (click)="initiateExitFromTable(rec)"
+                    title="Initiate Exit Checkout">
+                    <span class="material-icons">logout</span>
+                    <span>Exit</span>
+                  </button>
+                  } @else {
+                  <span class="badge-released" title="Vehicle Checked Out">
+                    <span class="material-icons text-xs">check_circle</span>
+                    <span>Exited</span>
+                  </span>
+                  }
+                </div>
+              </td>
+
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (filteredRecords().length > 0) {
+      <div class="records-pagination">
+        <div class="pagination-info">
+          Showing <strong>{{ (currentPage() - 1) * pageSize() + 1 }}</strong> -
+          <strong>{{ Math.min(currentPage() * pageSize(), filteredRecords().length) }}</strong> of
+          <strong>{{ filteredRecords().length }}</strong> records
+        </div>
+
+        <div class="pagination-controls">
+          <button type="button" class="btn-page-nav" [disabled]="currentPage() === 1" (click)="prevPage()"
+            title="Previous Page">
+            <span class="material-icons">chevron_left</span>
+            <span>Prev</span>
+          </button>
+
+          <div class="page-numbers-list">
+            @for (p of pageNumbers(); track p) {
+            <button type="button" class="btn-page-num" [class.btn-page-num--active]="currentPage() === p"
+              (click)="setPage(p)">
+              {{ p }}
+            </button>
+            }
+          </div>
+
+          <button type="button" class="btn-page-nav" [disabled]="currentPage() === totalPages()" (click)="nextPage()"
+            title="Next Page">
+            <span>Next</span>
+            <span class="material-icons">chevron_right</span>
+          </button>
+        </div>
+      </div>
+      }
+    </div>
+
+  </div>
+  }
+
+  @if (activeView() === 'checkin') {
+  <div class="subpage-container">
+    <div class="subpage-nav-bar subpage-nav-bar--checkin">
+      <button type="button" class="btn-back" (click)="backToMain()">
+        <span class="material-icons">arrow_back</span>
+        <span>Back to Terminal</span>
+      </button>
+      <div class="subpage-title-wrap">
+        <div class="flex items-center gap-2">
+          <span class="material-icons text-emerald" style="font-size: 26px;">login</span>
+          <h2>Vehicle Check-In</h2>
+        </div>
+        <p>Enter member token to auto-fill details, allocate slot, and confirm entry</p>
+      </div>
+    </div>
+
+    <div class="subpage-card">
+      <div class="subpage-card__body">
+
+        <div class="member-search-box">
+          <div class="member-search-box__header">
+            <div class="flex items-center gap-2">
+              <span class="material-icons text-emerald" style="font-size: 22px;">badge</span>
+              <h4>Token number search</h4>
+            </div>
+          </div>
+
+          <p class="member-search-desc">
+          </p>
+
+          <div class="member-search-input-row">
+            <div class="member-input-wrap">
+              <span class="material-icons input-icon">vpn_key</span>
+              <input type="text" class="form-input form-input--member-token" [(ngModel)]="memberSearchToken"
+                (ngModelChange)="searchMemberByToken()" (keyup.enter)="searchMemberByToken()"
+                placeholder="Enter Member Token......" autofocus>
+              @if (memberSearchToken) {
+              <button type="button" class="btn-clear-member-token" (click)="clearMemberTokenSearch()" title="Clear">
+                <span class="material-icons">close</span>
+              </button>
+              }
+            </div>
+
+            <button type="button" class="btn-search-member" (click)="searchMemberByToken()">
+              <span class="material-icons">search</span>
+              <span>Search & Fill</span>
+            </button>
+          </div>
+
+          <div class="quick-token-chips">
+            @for (m of quickMemberTokens(); track m.token) {
+            }
+          </div>
+
+          @if (memberSearchStatus) {
+          <div class="member-search-feedback" [class.member-search-feedback--success]="memberSearchStatus.found"
+            [class.member-search-feedback--error]="!memberSearchStatus.found">
+            <span class="material-icons">
+              {{ memberSearchStatus.found ? 'check_circle' : 'error_outline' }}
+            </span>
+            <span>{{ memberSearchStatus.message }}</span>
+          </div>
+          }
+        </div>
+
+        @let config = activeCategoryConfig;
+        @let stats = activeSlotStats();
+
+        @if (foundMember(); as member) {
+        <div class="member-detected-card">
+          <div class="member-detected-card__header">
+            <div class="flex items-center gap-2">
+              <span class="material-icons text-cyan" style="font-size: 24px;">verified</span>
+              <div>
+                <h4>Active Subscription: {{ member.packageType }} Pass</h4>
+                <span class="text-xs text-muted">Pre-paid registered subscription</span>
+              </div>
+            </div>
+
+            <span class="pkg-badge pkg-badge--monthly">{{ member.packageType }} Pass</span>
+          </div>
+
+          <div class="member-details-grid">
+            <div class="detail-item detail-item--category-highlight">
+              <span class="label">Vehicle Category:</span>
+              <div class="val-category">
+                <span class="material-icons cat-symbol" [style.color]="config.color">{{ config.icon }}</span>
+                <strong class="cat-name">{{ getMemberDisplayCategory(member, config) }}</strong>
+                <span class="cat-tag font-mono">({{ nextSlotCode() }})</span>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <span class="label">Member Name:</span>
+              <span class="val">{{ member.customerName }}</span>
+            </div>
+
+            <div class="detail-item">
+              <span class="label">Mobile Number:</span>
+              <span class="val">{{ member.mobileNumber || 'N/A' }}</span>
+            </div>
+
+            <div class="detail-item">
+              <span class="label">Vehicle Reg / Plate:</span>
+              <span class="val font-mono font-bold">{{ member.vehicleNumber }}</span>
+            </div>
+
+            <div class="detail-item">
+              <span class="label">Permanent Token:</span>
+              <span class="rec-token" style="font-size: 15.5px; font-weight: 800; color: #0f172a; width: fit-content;">{{ member.token }}</span>
+            </div>
+
+            <div class="detail-item">
+              <span class="label">Pre-Assigned Slot:</span>
+              <span class="val font-bold text-emerald">{{ nextSlotCode() }}</span>
+            </div>
+          </div>
+
+          <p class="member-note">
+            💡 Pre-paid plan recognized. Vehicle Category: <strong>{{ getMemberDisplayCategory(member, config) }}</strong> | Token: <strong>{{
+              member.token }}</strong>
+          </p>
+        </div>
+
+        <div class="allocation-summary-box">
+          <div class="allocation-summary-box__left">
+            <span class="material-icons text-cyan">local_parking</span>
+            <div>
+              <div class="alloc-title">Automated Slot Allocation</div>
+              <div class="alloc-subtitle">
+                First Available Free Slot (Real-Time)
+              </div>
+            </div>
+          </div>
+          <div class="allocation-summary-box__slot">
+            @let loc = nextSlotLocation();
+            <div class="fzs-alloc-box" [class.fzs-alloc-box--full]="stats.isFull">
+              <div class="fzs-alloc-item">
+                <span class="fzs-alloc-label">Floor</span>
+                <span class="fzs-alloc-val">{{ stats.isFull ? '—' : loc.floorName }}</span>
+              </div>
+              <span class="fzs-alloc-sep">•</span>
+              <div class="fzs-alloc-item">
+                <span class="fzs-alloc-label">Zone</span>
+                <span class="fzs-alloc-val">{{ stats.isFull ? '—' : loc.zoneName }}</span>
+              </div>
+              <span class="fzs-alloc-sep">•</span>
+              <div class="fzs-alloc-item">
+                <span class="fzs-alloc-label">Slot</span>
+                <span class="slot-badge" [class.slot-badge--full]="stats.isFull">
+                  {{ stats.isFull ? 'FULL' : loc.slotCode }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-submit-action btn-submit-action--entry" [disabled]="stats.isFull || isProcessingEntry()"
+          (click)="processEntry()">
+          <span class="material-icons">confirmation_number</span>
+          <span>
+            Check-in
+          </span>
+        </button>
+
+        } @else {
+        <div class="awaiting-token-prompt">
+          <div class="prompt-icon-wrap">
+            <span class="material-icons">vpn_key</span>
+          </div>
+          <h3>Awaiting Member Token</h3>
+          <p>Please enter or select a registered member token above. All vehicle details and slot allocation will be
+            auto-filled for 1-click check-in.</p>
+        </div>
+        }
+
+        <div class="form-action-footer mt-4">
+          <button type="button" class="btn-cancel-action" (click)="backToMain()">
+            <span class="material-icons">cancel</span>
+            <span>Cancel & Back</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (activeView() === 'exit') {
+  <div class="subpage-container">
+    <div class="subpage-nav-bar subpage-nav-bar--exit">
+      <button type="button" class="btn-back" (click)="backToMain()">
+        <span class="material-icons">arrow_back</span>
+        <span>Back to Terminal</span>
+      </button>
+      <div class="subpage-title-wrap">
+        <div class="flex items-center gap-2">
+          <span class="material-icons text-danger" style="font-size: 26px;">logout</span>
+          <h2>Vehicle Exit Terminal</h2>
+        </div>
+        <p>Enter vehicle token or plate to release parking slot</p>
+      </div>
+    </div>
+
+    <div class="subpage-card">
+      <div class="subpage-card__body">
+
+        <div class="exit-token-search-box">
+          <div class="exit-token-search-box__header">
+            <div class="flex items-center gap-2">
+              <span class="material-icons text-danger" style="font-size: 22px;">qr_code_scanner</span>
+              <h4>Vehicle Exit Token Search</h4>
+            </div>
+          </div>
+
+          <p class="exit-token-search-desc">
+          </p>
+
+          <div class="exit-search-input-row">
+            <div class="exit-input-wrap">
+              <span class="material-icons input-icon">search</span>
+              <input type="text" class="form-input form-input--exit-token" [(ngModel)]="exitSearchToken"
+                (ngModelChange)="searchExitVehicleByToken()" (keyup.enter)="searchExitVehicleByToken()"
+                placeholder="Enter Token..." autofocus>
+              @if (exitSearchToken) {
+              <button type="button" class="btn-clear-exit-token" (click)="clearExitTokenSearch()" title="Clear">
+                <span class="material-icons">close</span>
+              </button>
+              }
+            </div>
+
+            <button type="button" class="btn-search-exit" (click)="searchExitVehicleByToken()">
+              <span class="material-icons">search</span>
+              <span>Search & Fill</span>
+            </button>
+          </div>
+
+
+          @if (exitSearchStatus) {
+          <div class="exit-search-feedback" [class.exit-search-feedback--success]="exitSearchStatus.found"
+            [class.exit-search-feedback--error]="!exitSearchStatus.found">
+            <span class="material-icons">
+              {{ exitSearchStatus.found ? 'check_circle' : 'error_outline' }}
+            </span>
+            <span>{{ exitSearchStatus.message }}</span>
+          </div>
+          }
+        </div>
+
+        @if (selectedExitVehicle) {
+        @let activeBill = calculateBill(selectedExitVehicle);
+        @let exitCatConfig = getCategoryConfig(selectedExitVehicle.category);
+
+        <div class="exit-billing-card">
+          <div class="billing-card-header">
+            <div class="flex items-center gap-2">
+              <div class="cat-mini-badge" [style.color]="exitCatConfig.color"
+                [style.background]="exitCatConfig.badgeBg">
+                <span class="material-icons">{{ exitCatConfig.icon }}</span>
+                <span>{{ selectedExitVehicle.category === 'Other' && selectedExitVehicle.subType ? selectedExitVehicle.subType : exitCatConfig.name }}</span>
+              </div>
+              <h3>Vehicle Exit Details</h3>
+            </div>
+            <div class="fzs-exit-pill">
+              <span class="fzs-exit-pill__floor">{{ selectedExitVehicle.floorName || '—' }}</span>
+              <span class="fzs-exit-pill__zone">{{ selectedExitVehicle.zoneName || getZoneFromSlot(selectedExitVehicle.slotNumber) }}</span>
+              <span class="slot-pill">{{ selectedExitVehicle.slotNumber }}</span>
+            </div>
+          </div>
+
+          <div class="billing-breakdown">
+            <div class="bill-row">
+              <span>Vehicle Category:</span>
+              <div class="flex items-center gap-1">
+                <span class="material-icons" [style.color]="exitCatConfig.color">{{ exitCatConfig.icon }}</span>
+                <strong>{{ selectedExitVehicle.category === 'Other' && selectedExitVehicle.subType ? selectedExitVehicle.subType : exitCatConfig.name }} (Slot: {{ selectedExitVehicle.slotNumber }})</strong>
+              </div>
+            </div>
+            <div class="bill-row">
+              <span>Vehicle / Token:</span>
+              <strong class="font-mono">
+                {{ selectedExitVehicle.vehicleNumber }}
+                <span class="rec-token" style="font-size: 15px; font-weight: 800; color: #0f172a; margin-left: 6px;">{{ selectedExitVehicle.token }}</span>
+              </strong>
+            </div>
+            <div class="bill-row">
+              <span>Package:</span>
+              @if (selectedExitVehicle.isMemberPlan) {
+              <span class="pkg-badge pkg-badge--monthly">Monthly Pass</span>
+              } @else {
+              <span class="pkg-badge pkg-badge--daily">Daily Pass</span>
+              }
+            </div>
+            @if (selectedExitVehicle.driverName) {
+            <div class="bill-row">
+              <span>Driver Name:</span>
+              <strong>{{ selectedExitVehicle.driverName }}</strong>
+            </div>
+            }
+            <div class="bill-row">
+              <span>Entry Time:</span>
+              <span>{{ activeBill.entryFormatted }}</span>
+            </div>
+            <div class="bill-row">
+              <span>Exit Time (Now):</span>
+              <span>{{ activeBill.exitFormatted }}</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-submit-action btn-submit-action--exit" [disabled]="isProcessingExit()" (click)="processExit()">
+            <span class="material-icons">task_alt</span>
+            <span>
+              Exit
+            </span>
+          </button>
+        </div>
+        } @else {
+        <div class="awaiting-token-prompt awaiting-token-prompt--exit">
+          <div class="prompt-icon-wrap">
+            <span class="material-icons">logout</span>
+          </div>
+          <h3>Awaiting Vehicle Token / Plate</h3>
+          <p>Please enter or select a parked vehicle token above to process checkout.</p>
+        </div>
+        }
+
+        <div class="form-action-footer mt-4">
+          <button type="button" class="btn-cancel-action" (click)="backToMain()">
+            <span class="material-icons">cancel</span>
+            <span>Cancel & Back</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showEntryModal && lastEntrySlip) {
+  <div class="modal-backdrop">
+    <div class="modal-card modal-card--success">
+      <div class="success-popup-body">
+        <div class="success-icon-bubble success-icon-bubble--entry">
+          <span class="material-icons">check_circle</span>
+        </div>
+        <h3 class="success-title">Vehicle Check-In Successful!</h3>
+        <p class="success-subtitle">Entry confirmed and parking slot has been reserved.</p>
+
+        <div class="success-summary-card">
+          <div class="summary-slot-highlight">
+            <span class="slot-label">{{ lastEntrySlip.floorName || '—' }} · {{ lastEntrySlip.zoneName || getZoneFromSlot(lastEntrySlip.slotNumber) }} · Assigned Slot</span>
+            <span class="slot-code font-mono">{{ lastEntrySlip.slotNumber }}</span>
+          </div>
+
+          <div class="summary-details-list">
+            <div class="summary-row">
+              <span class="s-label">Vehicle Category:</span>
+              <span class="s-val font-semibold">{{ lastEntrySlip.category === 'Other' && lastEntrySlip.subType ? lastEntrySlip.subType : lastEntrySlip.category }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-label">Vehicle / Plate:</span>
+              <span class="s-val font-mono font-bold">{{ lastEntrySlip.vehicleNumber }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-label">Token Number:</span>
+              <span class="s-val font-mono font-bold" style="font-size: 15.5px; color: #0f172a;">{{ lastEntrySlip.token }}</span>
+            </div>
+            @if (lastEntrySlip.driverName) {
+            <div class="summary-row">
+              <span class="s-label">Driver / Member:</span>
+              <span class="s-val">{{ lastEntrySlip.driverName }}</span>
+            </div>
+            }
+            <div class="summary-row">
+              <span class="s-label">Package:</span>
+              <span class="s-val">
+                @if (lastEntrySlip.isMemberPlan) {
+                <span class="pkg-badge pkg-badge--monthly">Monthly Pass</span>
+                } @else {
+                <span class="pkg-badge pkg-badge--daily">Daily Pass</span>
+                }
+              </span>
+            </div>
+            <div class="summary-row">
+              <span class="s-label">Check-In Time:</span>
+              <span class="s-val">{{ lastEntrySlip.entryTime | date:'shortTime' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="success-popup-actions">
+          <button type="button" class="btn-success-done" (click)="showEntryModal = false">
+            <span class="material-icons">done</span>
+            <span>Done / Back to Terminal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showExitModal && lastExitReceipt) {
+  <div class="modal-backdrop">
+    <div class="modal-card modal-card--success">
+      <div class="success-popup-body">
+        <div class="success-icon-bubble success-icon-bubble--exit">
+          <span class="material-icons">task_alt</span>
+        </div>
+        <h3 class="success-title">Vehicle Exit Successful!</h3>
+        <p class="success-subtitle">Exit checkout completed and parking slot is now released.</p>
+
+        <div class="success-summary-card">
+          <div class="summary-slot-highlight summary-slot-highlight--exit">
+            <span class="slot-label">{{ lastExitReceipt.vehicle.floorName || '—' }} · {{ lastExitReceipt.vehicle.zoneName || getZoneFromSlot(lastExitReceipt.vehicle.slotNumber) }} · Released Slot</span>
+            <span class="slot-code font-mono">{{ lastExitReceipt.vehicle.slotNumber }}</span>
+            <span class="slot-status-text">Available</span>
+          </div>
+
+          <div class="summary-details-list">
+            <div class="summary-row">
+              <span class="s-label">Vehicle / Plate:</span>
+              <span class="s-val font-mono font-bold">{{ lastExitReceipt.vehicle.vehicleNumber }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-label">Token:</span>
+              <span class="s-val font-mono font-bold" style="font-size: 15.5px; color: #0f172a;">{{ lastExitReceipt.vehicle.token }}</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-label">Package:</span>
+              <span class="s-val">
+                @if (lastExitReceipt.vehicle.isMemberPlan) {
+                <span class="pkg-badge pkg-badge--monthly">Monthly Pass</span>
+                } @else {
+                <span class="pkg-badge pkg-badge--daily">Daily Pass</span>
+                }
+              </span>
+            </div>
+            <div class="summary-row">
+              <span class="s-label">Checkout Time:</span>
+              <span class="s-val">{{ lastExitReceipt.bill.exitFormatted }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="success-popup-actions">
+          <button type="button" class="btn-success-done btn-success-done--exit" (click)="showExitModal = false">
+            <span class="material-icons">done</span>
+            <span>Done / Back to Terminal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+</div>

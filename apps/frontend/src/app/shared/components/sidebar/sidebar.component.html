@@ -1,0 +1,28 @@
+<aside class="sidebar">
+  <div class="sidebar__logo" (click)="reloadPage()" title="Click to reload page">
+    <img [src]="logo" alt="Smart Parking Management" class="sidebar__logo-img" />
+  </div>
+
+  <nav class="sidebar__nav">
+    @for (item of filteredNavItems(); track item.route) {
+      <a
+        class="sidebar__nav-item"
+        [routerLink]="item.route"
+        routerLinkActive="sidebar__nav-item--active"
+      >
+        <span class="material-icons sidebar__nav-icon">{{ item.icon }}</span>
+        <span class="sidebar__nav-label">{{ item.label }}</span>
+        @if (item.badge) {
+          <span class="sidebar__badge">{{ item.badge }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar__footer">
+    <button class="sidebar__logout" (click)="logout()">
+      <span class="material-icons">logout</span>
+      <span>Log out</span>
+    </button>
+  </div>
+</aside>

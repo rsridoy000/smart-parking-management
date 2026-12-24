@@ -1,0 +1,1208 @@
+<div class="pa-wrapper">
+
+  @if (toastMessage()) {
+  <div class="pa-toast" [class.pa-toast--success]="toastMessage()?.type === 'success'"
+    [class.pa-toast--error]="toastMessage()?.type === 'error'" [class.pa-toast--info]="toastMessage()?.type === 'info'">
+    <span class="material-icons">
+      {{ toastMessage()?.type === 'success' ? 'check_circle' : toastMessage()?.type === 'error' ? 'error' : 'info' }}
+    </span>
+    <span>{{ toastMessage()?.text }}</span>
+  </div>
+  }
+
+  <header class="pa-header">
+    <div class="pa-header__left">
+      <div class="pa-header__icon">
+        <span class="material-icons">local_parking</span>
+      </div>
+      <div>
+        <h1>Smart Parking Area Management</h1>
+      </div>
+    </div>
+
+    <div class="pa-header__stats">
+      <div class="stat-pill stat-pill--green">
+        <span class="material-icons">check_circle</span>
+        <span>{{ overallStats().availableUnits }} Free</span>
+      </div>
+      <div class="stat-pill stat-pill--red">
+        <span class="material-icons">directions_car</span>
+        <span>{{ overallStats().dailyUnits }} Parked</span>
+      </div>
+      <div class="stat-pill stat-pill--amber">
+        <span class="material-icons">vpn_key</span>
+        <span>{{ overallStats().packageUnits }} Reserved</span>
+      </div>
+    </div>
+
+    <div class="pa-header__actions">
+      @if (canCreateZone()) {
+      <button class="btn-hdr btn-hdr--primary" (click)="openCreateZoneModal()"
+        title="Add custom parking zone with custom vehicle types">
+        <span class="material-icons">add_business</span>
+        <span> Add New Zone</span>
+      </button>
+      }
+
+    </div>
+  </header>
+
+  <div class="pa-floor-bar">
+    <div class="pa-floor-bar__top">
+      <div class="pa-building-pill" title="Building Name">
+        <span class="material-icons pa-building-pill__icon">apartment</span>
+        <span class="pa-building-pill__label">Building Name :</span>
+        <strong class="pa-building-pill__name">{{ buildingName() }}</strong>
+        @if (canCreateZone()) {
+        <button type="button" class="btn-edit-building" (click)="openBuildingEditModal()"
+          title="Customize Building Name">
+          <span class="material-icons">edit</span>
+        </button>
+        }
+      </div>
+      @if (canCreateZone()) {
+      <button type="button" class="btn-add-floor" (click)="openAddFloorModal()">
+        <span class="material-icons">add</span>
+        <span>Add Floor</span>
+      </button>
+      }
+    </div>
+
+    <div class="floor-tabs-wrap">
+      <span class="floor-bar-label">
+        <span class="material-icons">layers</span>
+        Floors:
+      </span>
+      @for (fl of floors(); track fl.id) {
+      <div class="floor-tab-group" [class.floor-tab-group--active]="selectedFloorId() === fl.id">
+        <button type="button" class="floor-tab" [class.floor-tab--active]="selectedFloorId() === fl.id"
+          (click)="selectFloor(fl.id)">
+          <span>{{ fl.name }}</span>
+          <span class="floor-tab__count">{{ getFloorZoneCount(fl.id) }} Zones</span>
+        </button>
+        @if (canCreateZone()) {
+        <button type="button" class="floor-tab__action floor-tab__action--edit" (click)="openEditFloorModal(fl, $event)"
+          title="Customize Floor &amp; Zones">
+          <span class="material-icons">edit</span>
+        </button>
+        <button type="button" class="floor-tab__action floor-tab__action--delete" (click)="deleteFloor(fl.id, $event)"
+          title="Delete Floor">
+          <span class="material-icons">delete_outline</span>
+        </button>
+        }
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="pa-legend">
+    <div class="legend-item">
+      <span class="legend-dot legend-dot--green"></span>
+      <span>Free</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot legend-dot--red"></span>
+      <span>Booked (M = Monthly, D = Daily)</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot legend-dot--pkg-reserved"></span>
+      <span>Reserved (Non-clickable)</span>
+    </div>
+  </div>
+
+  <div class="zones-layout-stacked">
+
+    @for (summary of filteredZones(); track summary.zone.id) {
+    <div class="zone-panel" [id]="'zone-' + summary.zone.id">
+
+      <div class="zone-panel__header" [attr.data-zone]="summary.zone.code">
+        <div class="zone-panel__title">
+          <div class="zone-code-badge">{{ summary.zone.code }}</div>
+          <div>
+            <h2>{{ summary.zone.name }}</h2>
+            <p class="zone-desc">
+              {{ summary.zone.description || 'Parking Zone' }}
+            </p>
+          </div>
+        </div>
+        <div class="zone-panel__meta">
+          <span class="zone-meta-chip zone-meta-chip--green">
+            <span class="material-icons">check</span>{{ summary.freeUnits }} Free
+          </span>
+          <span class="zone-meta-chip zone-meta-chip--red">
+            {{ summary.occupiedUnits }} Occupied
+          </span>
+          @if (getUnparkedPackageQuota(summary.zone.id) > 0) {
+          <span class="zone-meta-chip zone-meta-chip--amber">
+            <span class="material-icons">vpn_key</span>{{ getUnparkedPackageQuota(summary.zone.id) }} Quota Reserved
+          </span>
+          }
+          @if (canCreateZone()) {
+          <button type="button" class="btn-zone-customize" (click)="openEditZoneModal(summary.zone)"
+            title="Customize slots, name & allowed vehicles for this zone">
+            <span class="material-icons">tune</span>
+            <span>Customize</span>
+          </button>
+          <button type="button" class="btn-zone-delete" (click)="deleteZone(summary.zone.id)" title="Delete this zone">
+            <span class="material-icons">delete_outline</span>
+            <span>Delete</span>
+          </button>
+          }
+        </div>
+      </div>
+
+      <div class="zone-occ-bar">
+        <div class="zone-occ-bar__fill" [style.width.%]="summary.occupancyPercent"
+          [class.zone-occ-bar__fill--warn]="summary.occupancyPercent > 70"
+          [class.zone-occ-bar__fill--full]="summary.occupancyPercent >= 95">
+        </div>
+      </div>
+
+      <div class="slot-grid-area">
+
+        <ng-template #slotCellTemplate let-col="col" let-summary="summary">
+          @let blk = getBlock(summary, col);
+          <div class="slot-cell"
+            [id]="'slot-' + summary.zone.id + '-' + summary.zone.code.toUpperCase() + '-' + (col < 10 ? '0' + col : col)"
+            [class.slot-cell--highlighted]="isHighlightedSlot(summary.zone, col)"
+            [class.slot-cell--free]="blk.type === 'free' && blk.status === 'available'"
+            [class.slot-cell--pkg-reserved]="blk.type === 'free' && blk.status === 'package_reserved'"
+            [class.slot-cell--daily]="blk.type === 'vehicle' && blk.vehicle && !blk.vehicle.isMonthly"
+            [class.slot-cell--monthly]="blk.type === 'vehicle' && blk.vehicle?.isMonthly && blk.vehicle?.status === 'parked'"
+            [class.slot-cell--monthly-away]="blk.type === 'vehicle' && blk.vehicle?.status === 'reserved_away'"
+            [class.slot-cell--dual-bike]="blk.type === 'dual_bike'"
+            [class.slot-cell--dual-car]="blk.type === 'dual_car'" [class.slot-cell--tri-bike]="blk.type === 'tri_bike'"
+            [class.slot-cell--span-head]="blk.type === 'vehicle' && blk.unitSpan > 1 && isSlotPrimary(summary, col)"
+            [class.slot-cell--span-tail]="blk.type === 'vehicle' && blk.unitSpan > 1 && isSlotExtension(summary, col)"
+            (click)="blk.status === 'package_reserved' || blk.type === 'dual_bike' || blk.type === 'dual_car' || blk.type === 'tri_bike' ? null : blk.type === 'vehicle' ? onVehicleBlockClick(blk.vehicle!) : openParkModalForSlot(summary.zone.id, col)"
+            [title]="blk.type === 'free' ? (blk.status === 'package_reserved' ? 'Slot ' + summary.zone.code + '-' + (col < 10 ? '0' + col : col) + ' (Reserved for ' + (blk.reservedCategory || 'Monthly Package') + ')' : 'Click to park in Slot ' + summary.zone.code + '-' + (col < 10 ? '0' + col : col)) : (blk.type === 'dual_bike' ? 'Dual-Bike Slot ' + summary.zone.code + '-' + (col < 10 ? '0' + col : col) : blk.type === 'dual_car' ? 'Dual-Car Slot ' + summary.zone.code + '-' + (col < 10 ? '0' + col : col) : blk.type === 'tri_bike' ? 'Multi-Bike Slot ' + summary.zone.code + '-' + (col < 10 ? '0' + col : col) : (blk.vehicle?.vehicleNumber || 'Occupied'))">
+
+            @if (blk.type === 'dual_bike') {
+            <div class="slot-inner slot-inner--dual-bike">
+              <div class="dual-bike-header">
+                <span class="slot-code">{{ summary.zone.code }}-{{ col < 10 ? '0' + col : col }}</span>
+                    <span class="dual-bike-badge">2 Bikes</span>
+              </div>
+              <div class="dual-bike-split">
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.bike1!); $event.stopPropagation()"
+                  [title]="'Bike 1: ' + blk.bike1!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon">two_wheeler</span>
+                  <span class="dual-bike-plate">{{ blk.bike1!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.bike1!.isMonthly">{{
+                    blk.bike1!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                <div class="dual-bike-v-line"></div>
+                @if (blk.bike2) {
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.bike2!); $event.stopPropagation()"
+                  [title]="'Bike 2: ' + blk.bike2!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon">two_wheeler</span>
+                  <span class="dual-bike-plate">{{ blk.bike2!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.bike2!.isMonthly">{{
+                    blk.bike2!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                } @else {
+                <div class="dual-bike-sub dual-bike-sub--free"
+                  (click)="openParkModalForSubSlot(summary.zone.id, col, 'B', 'Bike'); $event.stopPropagation()"
+                  title="Click to park 2nd Bike in this slot">
+                  <span class="material-icons dual-bike-add-icon">add_circle_outline</span>
+                  <span class="dual-bike-free-txt">+ Bike 2</span>
+                </div>
+                }
+              </div>
+            </div>
+            } @else if (blk.type === 'dual_car') {
+            <div class="slot-inner slot-inner--dual-bike slot-inner--dual-car">
+              <div class="dual-bike-header">
+                <span class="slot-code">{{ summary.zone.code }}-{{ col < 10 ? '0' + col : col }}</span>
+                    <span class="dual-bike-badge" style="background:#e0f2fe;color:#0369a1">2 Cars</span>
+              </div>
+              <div class="dual-bike-split">
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.car1!); $event.stopPropagation()"
+                  [title]="'Car 1: ' + blk.car1!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon" style="color:#0284c7">directions_car</span>
+                  <span class="dual-bike-plate">{{ blk.car1!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.car1!.isMonthly">{{
+                    blk.car1!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                <div class="dual-bike-v-line"></div>
+                @if (blk.car2) {
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.car2!); $event.stopPropagation()"
+                  [title]="'Car 2: ' + blk.car2!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon" style="color:#0284c7">directions_car</span>
+                  <span class="dual-bike-plate">{{ blk.car2!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.car2!.isMonthly">{{
+                    blk.car2!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                } @else {
+                <div class="dual-bike-sub dual-bike-sub--free"
+                  (click)="openParkModalForSubSlot(summary.zone.id, col, 'B', 'Car'); $event.stopPropagation()"
+                  title="Click to park 2nd Car in this slot">
+                  <span class="material-icons dual-bike-add-icon" style="color:#0284c7">add_circle_outline</span>
+                  <span class="dual-bike-free-txt" style="color:#0284c7">+ Car 2</span>
+                </div>
+                }
+              </div>
+            </div>
+            } @else if (blk.type === 'tri_bike') {
+            <div class="slot-inner slot-inner--dual-bike slot-inner--tri-bike">
+              <div class="dual-bike-header">
+                <span class="slot-code">{{ summary.zone.code }}-{{ col < 10 ? '0' + col : col }}</span>
+                    <span class="dual-bike-badge" style="background:#fef3c7;color:#92400e">3 Multi</span>
+              </div>
+              <div class="dual-bike-split dual-bike-split--tri">
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.bike1!); $event.stopPropagation()"
+                  [title]="'1: ' + blk.bike1!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon">{{ blk.bike1!.vehicleType.toLowerCase() === 'cycle' ?
+                    'directions_bike' : 'two_wheeler' }}</span>
+                  <span class="dual-bike-plate">{{ blk.bike1!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.bike1!.isMonthly">{{
+                    blk.bike1!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                <div class="dual-bike-v-line"></div>
+                @if (blk.bike2) {
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.bike2!); $event.stopPropagation()"
+                  [title]="'2: ' + blk.bike2!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon">{{ blk.bike2!.vehicleType.toLowerCase() === 'cycle' ?
+                    'directions_bike' : 'two_wheeler' }}</span>
+                  <span class="dual-bike-plate">{{ blk.bike2!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.bike2!.isMonthly">{{
+                    blk.bike2!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                } @else {
+                <div class="dual-bike-sub dual-bike-sub--free"
+                  (click)="openParkModalForSubSlot(summary.zone.id, col, 'B', 'Bike'); $event.stopPropagation()"
+                  title="Click to park 2nd 2-wheeler">
+                  <span class="material-icons dual-bike-add-icon">add_circle_outline</span>
+                  <span class="dual-bike-free-txt">+ #2</span>
+                </div>
+                }
+                <div class="dual-bike-v-line"></div>
+                @if (blk.bike3) {
+                <div class="dual-bike-sub" (click)="onVehicleBlockClick(blk.bike3!); $event.stopPropagation()"
+                  [title]="'3: ' + blk.bike3!.vehicleNumber">
+                  <span class="material-icons dual-bike-icon">{{ blk.bike3!.vehicleType.toLowerCase() === 'cycle' ?
+                    'directions_bike' : 'two_wheeler' }}</span>
+                  <span class="dual-bike-plate">{{ blk.bike3!.vehicleNumber }}</span>
+                  <span class="dual-bike-pill" [class.dual-bike-pill--monthly]="blk.bike3!.isMonthly">{{
+                    blk.bike3!.isMonthly ? 'M' : 'D' }}</span>
+                </div>
+                } @else {
+                <div class="dual-bike-sub dual-bike-sub--free"
+                  (click)="openParkModalForSubSlot(summary.zone.id, col, 'C', 'Bike'); $event.stopPropagation()"
+                  title="Click to park 3rd 2-wheeler">
+                  <span class="material-icons dual-bike-add-icon">add_circle_outline</span>
+                  <span class="dual-bike-free-txt">+ #3</span>
+                </div>
+                }
+              </div>
+            </div>
+            } @else {
+            <div class="slot-inner" [class.slot-inner--free]="blk.type === 'free'"
+              [class.slot-inner--occupied]="blk.type === 'vehicle'">
+              <span class="slot-code">{{ summary.zone.code }}-{{ col < 10 ? '0' + col : col }}</span>
+                  @if (blk.type === 'free') {
+                  @if (blk.status === 'package_reserved') {
+                  <span class="material-icons slot-reserved-icon">vpn_key</span>
+                  <span class="slot-pkg-text">RESERVED</span>
+                  @if (blk.reservedCategory) {
+                  <span class="slot-pkg-sub">{{ blk.reservedCategory }}</span>
+                  }
+                  } @else {
+                  <span class="material-icons slot-free-icon">add_circle_outline</span>
+                  @let desType = getSlotDesignatedType(summary.zone, col);
+                  <span class="slot-avail-text">{{ desType ? 'FREE · ' + desType : 'FREE' }}</span>
+                  }
+                  }
+                  @if (blk.type === 'vehicle' && blk.vehicle) {
+                  @if (isSlotPrimary(summary, col)) {
+                  <span class="material-icons slot-vehicle-icon">{{ blk.vehicle.vehicleIcon }}</span>
+                  <span class="slot-plate">{{ blk.vehicle.vehicleNumber }}</span>
+                  <div class="slot-badges-row">
+                    <span class="slot-badge" [class.slot-badge--daily]="!blk.vehicle.isMonthly"
+                      [class.slot-badge--monthly]="blk.vehicle.isMonthly">
+                      {{ blk.vehicle.isMonthly ? 'M' : 'D' }}
+                    </span>
+                    @if (blk.unitSpan > 1) {
+                    <span class="slot-badge slot-badge--span">{{ blk.unitSpan }} Slots</span>
+                    }
+                  </div>
+                  } @else {
+                  <div class="slot-ext-wrap">
+                    <span class="material-icons slot-link-icon">link</span>
+                    <span class="slot-ext-code">{{ getExtensionLabel(summary, col) }}</span>
+                    <span class="slot-plate slot-plate--sub">{{ blk.vehicle.vehicleNumber }}</span>
+                  </div>
+                  }
+                  }
+            </div>
+            }
+          </div>
+        </ng-template>
+
+        @for (row of getCustomZoneRows(summary.zone.totalUnits); track $index) {
+        <div class="slot-row">
+          <div class="slot-side slot-side--left">
+            @for (col of row.left; track col) {
+            <ng-container *ngTemplateOutlet="slotCellTemplate; context: { col: col, summary: summary }"></ng-container>
+            }
+          </div>
+          <div class="slot-road">
+            <div class="road-divider-line"></div>
+          </div>
+          <div class="slot-side slot-side--right">
+            @for (col of row.right; track col) {
+            <ng-container *ngTemplateOutlet="slotCellTemplate; context: { col: col, summary: summary }"></ng-container>
+            }
+          </div>
+        </div>
+        }
+
+        <div class="zone-vehicle-highlights">
+          <div class="zh-title">
+            <span class="material-icons text-sm">directions_car_filled</span>
+            <span>Current Vehicles in {{ summary.zone.name }}:</span>
+          </div>
+
+          <div class="zh-pills">
+            @for (item of getZoneVehicleBreakdown(summary); track item.type) {
+            <span class="zh-pill">
+              <span class="material-icons text-sm">{{ item.icon }}</span>
+              <strong>{{ item.count }}</strong> {{ item.type }}
+              @if (item.isMonthly > 0) {
+              <span class="zh-monthly-tag">{{ item.isMonthly }} Monthly</span>
+              }
+            </span>
+            } @empty {
+            <span class="zh-empty-text">No vehicles parked in this zone yet. All slots are free!</span>
+            }
+          </div>
+
+          <div class="zh-capacities">
+            @if (summary.zone.id === 'zone-a') {
+            <span>Can fit: <strong>{{ summary.freeUnits }}</strong> Bikes / Cycles</span>
+            } @else if (summary.zone.id === 'zone-b') {
+            <span>Can fit: <strong>{{ summary.freeUnits }}</strong> Cars / CNG / Rickshaws (or up to {{
+              summary.freeUnits * 2 }} Bikes)</span>
+            } @else {
+            <span>Can fit: <strong>{{ summary.freeUnits }}</strong> Heavy Vehicles (Bus / Truck / Amb)</span>
+            }
+            <span class="font-mono text-slate-800">· ({{ summary.occupancyPercent }}% Occupied)</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    } @empty {
+    <div class="no-zones-box">
+      <span class="material-icons">domain_disabled</span>
+      <h3>No Zones Configured</h3>
+      @if (canCreateZone()) {
+      <button class="btn-hdr btn-hdr--outline" (click)="loadDemoData()">Load Default 30-Slot Zones</button>
+      }
+    </div>
+    }
+  </div>
+
+
+  @if (showParkModal()) {
+  <div class="modal-backdrop" (click)="closeParkModal()">
+    <div class="modal-box modal-box--md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <span class="material-icons modal-header__icon">local_parking</span>
+          <div>
+            <h3>
+              Park Vehicle – {{ targetZoneName() }}
+              @if (selectedTargetSlot(); as tgt) {
+              <span class="slot-selected-tag">
+                Slot {{ tgt.zoneId === 'zone-a' ? 'A' : tgt.zoneId === 'zone-b' ? 'B' : 'C' }}-{{ tgt.slotNum < 10 ? '0'
+                  + tgt.slotNum : tgt.slotNum }} @if (selectedSubSlot()) { (Sub-Slot {{ selectedSubSlot() }}) } </span>
+                  }
+            </h3>
+            <p>Select vehicle type, then choose package</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeParkModal()"><span class="material-icons">close</span></button>
+      </div>
+
+      <div class="modal-body">
+
+        <div class="prog-step">
+          <div class="prog-step__label">
+            <span class="prog-step__num" [class.prog-step__num--done]="dailySelectedCategory() !== null">
+              @if (dailySelectedCategory() !== null) { <span class="material-icons"
+                style="font-size:0.9rem">check</span> }
+              @else { 1 }
+            </span>
+            <span style="font-size:0.92rem;font-weight:700">1. Select Vehicle Type</span>
+          </div>
+
+          <div class="v-type-grid mt-3">
+            @for (v of getAvailableVehicleTypesForZone(targetZoneForPark()); track v.type) {
+            <button type="button" class="v-type-btn" [class.v-type-btn--active]="dailySelectedCategory() === v.type"
+              (click)="onSelectDailyCategory(v.type)">
+              <span class="material-icons">{{ v.icon }}</span>
+              <span>{{ v.label }}</span>
+            </button>
+            }
+          </div>
+        </div>
+
+        @if (dailySelectedCategory()) {
+
+        <div class="slot-fit-banner mt-3" [class.slot-fit-banner--error]="!modalContiguousSlots().isAvailable"
+          [class.slot-fit-banner--success]="modalContiguousSlots().isAvailable">
+          <span class="material-icons">{{ modalContiguousSlots().isAvailable ? 'check_circle' : 'error' }}</span>
+          <div class="text-xs" style="margin-left:0.4rem">
+            @if (modalContiguousSlots().isAvailable) {
+            <strong>Slots: {{ modalContiguousSlots().slotCodes.join(', ') }}</strong>
+            <span> ({{ modalRequiredSlots() }} contiguous slot{{ modalRequiredSlots() > 1 ? 's' : '' }} ready)</span>
+            } @else {
+            <span style="font-weight:700;color:#b91c1c">{{ modalContiguousSlots().errorMessage }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="prog-step mt-3">
+          <div class="prog-step__label">
+            <span class="prog-step__num" [class.prog-step__num--done]="modalPackagePlan() !== null">
+              @if (modalPackagePlan() !== null) { <span class="material-icons" style="font-size:0.9rem">check</span> }
+              @else { 2 }
+            </span>
+            <span style="font-size:0.92rem;font-weight:700">2. Select Package Plan</span>
+            @if (modalPackagePlan()) {
+            <span class="prog-step__chosen">
+              {{ modalPackagePlan() === 'daily' ? 'Daily Pass' : modalPackagePlan() === 'subscribed' ? 'Monthly
+              Subscribed' : 'New Monthly' }}
+            </span>
+            }
+          </div>
+
+          <div class="plan-cards-grid mt-3">
+            <button type="button" class="plan-card-btn" [class.plan-card-btn--active]="modalPackagePlan() === 'daily'"
+              (click)="selectPackagePlan('daily')">
+              <span class="material-icons plan-card-icon" style="color:#0891b2">schedule</span>
+              <div class="plan-card-info">
+                <strong>Daily Pass</strong>
+                <p>Walk-in visitor ticket</p>
+              </div>
+            </button>
+
+            <button type="button" class="plan-card-btn"
+              [class.plan-card-btn--active]="modalPackagePlan() === 'subscribed'"
+              (click)="selectPackagePlan('subscribed')">
+              <span class="material-icons plan-card-icon" style="color:#d97706">vpn_key</span>
+              <div class="plan-card-info">
+                <strong>Monthly Subscribed</strong>
+                <p>Have Token ID</p>
+              </div>
+            </button>
+
+            <button type="button" class="plan-card-btn"
+              [class.plan-card-btn--active]="modalPackagePlan() === 'new_monthly'"
+              (click)="selectPackagePlan('new_monthly')">
+              <span class="material-icons plan-card-icon" style="color:#7c3aed">person_add</span>
+              <div class="plan-card-info">
+                <strong>New Monthly</strong>
+                <p>Register Member</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        @if (modalPackagePlan() !== null) {
+        <div class="prog-step mt-3">
+          <div class="prog-step__label">
+            <span class="prog-step__num">3</span>
+            <span style="font-size:0.92rem;font-weight:700">
+              {{ modalPackagePlan() === 'daily' ? '3. Daily Pass Registration' :
+              modalPackagePlan() === 'subscribed' ? '3. Enter Member Token ID' : '3. Confirm Registration' }}
+            </span>
+          </div>
+
+          @if (modalPackagePlan() === 'daily') {
+          <div class="new-member-forward-notice mt-3" style="background:#eff6ff;border-color:#bfdbfe">
+            <span class="material-icons" style="color:#2563eb">confirmation_number</span>
+            <div>
+              <strong style="color:#1e40af">Allocated Slot: {{ modalContiguousSlots().slotCodes.join(', ') || 'Auto'
+                }}</strong>
+              <p style="color:#2563eb">Click "Register Daily Pass &amp; Invoice" below to proceed with vehicle
+                registration, ticket generation and entry invoice.</p>
+            </div>
+          </div>
+          }
+
+          @if (modalPackagePlan() === 'subscribed') {
+          <div class="form-group mt-3">
+            <label class="form-label">Member Token ID *</label>
+            <div class="input-icon-wrap">
+              <span class="material-icons">vpn_key</span>
+              <input type="text" class="form-input font-mono" placeholder="e.g. TN-849301" [ngModel]="parkForm.token"
+                (ngModelChange)="onTokenInputChange($event)" autofocus />
+            </div>
+            @if (parkForm.token && !foundMonthlyMember()) {
+            <span class="form-hint form-hint--error">
+              <span class="material-icons">warning</span> No active monthly member found for "{{ parkForm.token }}".
+            </span>
+            }
+            @if (foundMonthlyMember(); as member) {
+            <div class="verified-mini-card mt-2">
+              <span class="material-icons" style="color:#059669;font-size:1.1rem">verified</span>
+              <div>
+                <span style="font-weight:700;color:#0f172a">{{ member.customerName }}</span>
+                <span style="font-family:monospace;color:#64748b;margin-left:0.5rem">({{ member.vehicleNumber }})</span>
+              </div>
+            </div>
+            }
+          </div>
+          }
+
+          @if (modalPackagePlan() === 'new_monthly') {
+          <div class="new-member-forward-notice mt-3">
+            <span class="material-icons">arrow_forward</span>
+            <div>
+              <strong>Allocated Slots: {{ modalContiguousSlots().slotCodes.join(', ') || 'Auto' }}</strong>
+              <p>Click "Register Member" to open the member registration form with this slot pre-selected for invoice
+                &amp; barcode printing.</p>
+            </div>
+          </div>
+          }
+        </div>
+        }
+        }
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-modal btn-modal--ghost" (click)="closeParkModal()">Cancel</button>
+
+        @if (dailySelectedCategory() && modalPackagePlan() !== null) {
+        @if (modalPackagePlan() === 'daily') {
+        <button class="btn-modal btn-modal--primary" [disabled]="!modalContiguousSlots().isAvailable"
+          (click)="goToDailyRegistration()">
+          <span class="material-icons">confirmation_number</span> Register Daily Pass &amp; Invoice
+        </button>
+        } @else if (modalPackagePlan() === 'new_monthly') {
+        <button class="btn-modal btn-modal--primary" [disabled]="!modalContiguousSlots().isAvailable"
+          (click)="goToMonthlyRegistration()">
+          <span class="material-icons">person_add</span> Register Member
+        </button>
+        } @else {
+        <button class="btn-modal btn-modal--primary"
+          [disabled]="!modalContiguousSlots().isAvailable || !foundMonthlyMember()" (click)="confirmParkVehicle()">
+          <span class="material-icons">local_parking</span> Confirm Park (Assign Slot)
+        </button>
+        }
+        }
+      </div>
+    </div>
+  </div>
+  }
+
+
+  @if (showDetailsModal() && inspectingAllocation(); as alloc) {
+  <div class="modal-backdrop" (click)="closeDetailsModal()">
+    <div class="modal-box modal-box--sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <span class="material-icons modal-header__icon" [style.color]="alloc.isMonthly ? '#b45309' : '#dc2626'">{{
+            alloc.vehicleIcon }}</span>
+          <div>
+            <h3 class="font-mono">{{ alloc.vehicleNumber }}</h3>
+            <p>{{ alloc.vehicleType }} · {{ alloc.unitSpan }} Slot{{ alloc.unitSpan > 1 ? 's' : '' }} Occupied</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeDetailsModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="vehicle-info-card" [class.vehicle-info-card--monthly]="alloc.isMonthly">
+          <div class="vic-row"><span class="vic-label">Token</span><span class="vic-val font-mono">#{{ alloc.token
+              }}</span></div>
+          <div class="vic-row"><span class="vic-label">Driver</span><span class="vic-val">{{ alloc.customerName ||
+              alloc.driverName || 'N/A' }}</span></div>
+          <div class="vic-row"><span class="vic-label">Entry Time</span><span class="vic-val font-mono">{{
+              alloc.entryTime }}</span></div>
+          <div class="vic-row">
+            <span class="vic-label">Pass Type</span>
+            <span class="vic-val">
+              <span class="pass-badge" [class.pass-badge--monthly]="alloc.isMonthly"
+                [class.pass-badge--daily]="!alloc.isMonthly">
+                {{ alloc.isMonthly ? 'Monthly Pass' : 'Daily Pass' }}
+              </span>
+            </span>
+          </div>
+          @if (alloc.isMonthly) {
+          <div class="vic-note"><span class="material-icons">lock</span>Monthly pass: when vehicle exits, slot returns
+            to Monthly Reserved status.</div>
+          } @else {
+          <div class="vic-note vic-note--red"><span class="material-icons">info</span>Daily pass: slot becomes fully
+            Free (Green) immediately upon exit.</div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer modal-footer--between">
+        <button class="btn-modal btn-modal--ghost" (click)="closeDetailsModal()">Close</button>
+        <button class="btn-modal btn-modal--danger" (click)="confirmExitVehicle()">
+          <span class="material-icons">logout</span>
+          Exit Vehicle
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+
+  @if (showVehicleConfigModal()) {
+  <div class="modal-backdrop" (click)="closeVehicleConfigModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <span class="material-icons modal-header__icon">straighten</span>
+          <div>
+            <h3>Vehicle Size Settings</h3>
+            <p>Customize how many physical slots each vehicle occupies</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeVehicleConfigModal()"><span
+            class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        @if (isSuperAdmin()) {
+        <div class="form-group">
+          <label class="form-label">Owner *</label>
+          <select class="form-input" [ngModel]="settingsOwnerId()"
+            (ngModelChange)="onSettingsOwnerChange($event)">
+            <option value="" disabled>Select owner</option>
+            @for (o of owners(); track o.id) {
+            <option [value]="o.id">{{ o.fullName }} ({{ o.username }})</option>
+            }
+          </select>
+          @if (ownersLoadFailed()) {
+          <span class="form-hint">Owner list load failed — please check the connection and refresh the page.</span>
+          } @else if (owners().length === 0) {
+          <span class="form-hint">No owner found — create an owner in Owner Management first.</span>
+          }
+        </div>
+        }
+        <div class="config-list">
+          @for (v of vehicleUnits(); track v.id) {
+          <div class="config-item">
+            <div class="config-item__label">
+              <span class="material-icons" [style.color]="v.color">{{ v.icon }}</span>
+              <div><strong>{{ v.name }}</strong><small>1 {{ v.type }} = {{ v.unitSize }} slot{{ v.unitSize > 1 ? 's' :
+                  '' }}</small></div>
+            </div>
+            <div class="config-item__control">
+              <label>Slots:</label>
+              <input type="number" min="1" max="12" class="num-input font-mono" [value]="v.unitSize" #ui
+                (change)="updateVehicleUnitSize(v.id, +ui.value)" />
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-modal--primary" (click)="closeVehicleConfigModal()">Done</button>
+      </div>
+    </div>
+  </div>
+  }
+
+
+  @if (showPackageSlotsModal()) {
+  <div class="modal-backdrop" (click)="closePackageSlotsModal()">
+    <div class="modal-box modal-box--xl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <span class="material-icons modal-header__icon" style="color:#7c3aed;">verified_user</span>
+          <div>
+            <h3>Monthly Package Members</h3>
+            <p>Reserved quota passes allocated by Token ID</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closePackageSlotsModal()"><span
+            class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="pkg-callout">
+          <span class="material-icons">info</span>
+          <strong>Flexible Area Quota Policy:</strong> Monthly subscribers have reserved capacity in their zone. When a
+          subscriber arrives, they park in the first available slot at the front, and the buffer quota at the end is
+          updated.
+        </div>
+        <div class="table-wrap">
+          <table class="pkg-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Member</th>
+                <th>Vehicle</th>
+                <th>Package</th>
+                <th>Zone</th>
+                <th>Live Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of packageMembersList(); track item.member.id) {
+              <tr>
+                <td><span class="token-mono">{{ item.member.token }}</span></td>
+                <td><strong>{{ item.member.customerName }}</strong>
+                  <div class="text-xs muted font-mono">{{ item.member.mobileNumber }}</div>
+                </td>
+                <td>
+                  <div class="font-mono font-bold">{{ item.member.vehicleNumber }}</div>
+                  <div class="text-xs muted">{{ item.member.vehicleType }}</div>
+                </td>
+                <td><span class="pkg-badge">{{ item.member.packageType }}</span></td>
+                <td><span class="zone-badge">{{ item.assignedZone }}</span></td>
+                <td>
+                  @if (item.isParked) {
+                  <span class="status-chip status-chip--amber">● Parked</span>
+                  } @else {
+                  <span class="status-chip status-chip--outline">↩ Away (Quota Reserved)</span>
+                  }
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-modal--ghost" (click)="closePackageSlotsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showCreateZoneModal()) {
+  <div class="modal-backdrop" (click)="closeCreateZoneModal()">
+    <div class="modal-box modal-box--md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <span class="material-icons modal-header__icon" style="color:#2563eb">add_business</span>
+          <div>
+            <h3>Add New Parking Zone</h3>
+            <p>Define custom zone name, capacity, and allowed vehicle categories</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeCreateZoneModal()"><span class="material-icons">close</span></button>
+      </div>
+
+      <div class="modal-body">
+        @if (isSuperAdmin()) {
+        <div class="form-group">
+          <label class="form-label">Owner *</label>
+          <select class="form-input" [ngModel]="createZoneOwnerId()"
+            (ngModelChange)="onCreateZoneOwnerChange($event)">
+            <option value="" disabled>Select owner</option>
+            @for (o of owners(); track o.id) {
+            <option [value]="o.id">{{ o.fullName }} ({{ o.username }})</option>
+            }
+          </select>
+          @if (ownersLoadFailed()) {
+          <span class="form-hint">Owner list load failed — please check the connection and refresh the page.</span>
+          } @else if (owners().length === 0) {
+          <span class="form-hint">No owner found — create an owner in Owner Management first.</span>
+          }
+        </div>
+        }
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Zone Name *</label>
+            <input type="text" class="form-input font-bold" placeholder="e.g. Zone A"
+              [(ngModel)]="createZoneForm.name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Zone Code (Single Letter) *</label>
+            <input type="text" class="form-input font-mono font-bold" maxlength="3" placeholder="e.g. A"
+              [(ngModel)]="createZoneForm.code" />
+          </div>
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Floor *</label>
+          <select class="form-input" [(ngModel)]="createZoneForm.floorId">
+            @for (fl of floors(); track fl.id) {
+            <option [value]="fl.id">{{ fl.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-row mt-3">
+          <div class="form-group">
+            <label class="form-label">Total Slots *</label>
+            <input type="number" class="form-input" min="10" max="60" step="5" placeholder="e.g. 30"
+              [ngModel]="createZoneForm.totalUnits"
+              (ngModelChange)="onCreateZoneUnitsChange($event)" />
+            <span class="form-hint">Physical parking bays to create (default 30)</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description / Purpose</label>
+            <input type="text" class="form-input" placeholder="e.g. VIP &amp; Executive Parking"
+              [(ngModel)]="createZoneForm.description" />
+          </div>
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Allowed Vehicle Types * (Choose which vehicles can enter)</label>
+          <div class="cz-type-chips">
+            @for (opt of allVehicleTypeOptions; track opt.type) {
+            <button type="button" class="cz-type-chip"
+              [class.cz-type-chip--active]="createZoneForm.allowedVehicleTypes.includes(opt.type)"
+              (click)="toggleAllowedVehicleType(opt.type)">
+              <span class="material-icons">{{ opt.icon }}</span>
+              <span>{{ opt.label }}</span>
+              @if (createZoneForm.allowedVehicleTypes.includes(opt.type)) {
+              <span class="material-icons cz-check-icon">check</span>
+              }
+            </button>
+            }
+          </div>
+          <span class="form-hint mt-2">Only vehicles selected above will be permitted to park in this zone.</span>
+        </div>
+
+        @if (createZoneForm.allowedVehicleTypes.length > 0) {
+        <div class="form-group mt-3">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <label class="form-label" style="margin:0">Slot Range Allocation (Auto-divided across {{ createZoneForm.totalUnits }} slots)</label>
+            <button type="button" class="btn-add-range" (click)="addRangeToEditZone()">
+              <span class="material-icons">add</span> Add Slot Range
+            </button>
+          </div>
+          @for (rng of createZoneForm.slotRanges; track $index; let rIdx = $index) {
+          <div class="slot-range-row">
+            <span class="range-prefix">{{ createZoneForm.code || 'Z' }}-</span>
+            <input type="number" class="form-input range-num" min="1" [max]="createZoneForm.totalUnits"
+              [(ngModel)]="rng.fromSlot" />
+            <span>to</span>
+            <span class="range-prefix">{{ createZoneForm.code || 'Z' }}-</span>
+            <input type="number" class="form-input range-num" min="1" [max]="createZoneForm.totalUnits"
+              [(ngModel)]="rng.toSlot" />
+            <select class="form-input range-select" [(ngModel)]="rng.vehicleType">
+              @for (opt of allVehicleTypeOptions; track opt.type) {
+              <option [value]="opt.type">{{ opt.label }}</option>
+              }
+            </select>
+            <button type="button" class="btn-remove-range" (click)="removeRangeFromEditZone(rIdx)" title="Remove range">
+              <span class="material-icons">close</span>
+            </button>
+          </div>
+          }
+        </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        @if (editingZoneId()) {
+        <button type="button" class="btn-modal btn-modal--danger"
+          (click)="deleteZone(editingZoneId()!); closeCreateZoneModal()" style="margin-right:auto">
+          <span class="material-icons">delete_outline</span> Delete Zone
+        </button>
+        }
+        <button class="btn-modal btn-modal--ghost" (click)="closeCreateZoneModal()">Cancel</button>
+        <button class="btn-modal btn-modal--primary" (click)="submitCreateZone()">
+          <span class="material-icons">{{ editingZoneId() ? 'save' : 'add_circle' }}</span>
+          {{ editingZoneId() ? 'Save Zone Customization' : 'Create Parking Zone' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showBuildingEditModal()) {
+  <div class="modal-backdrop" (click)="closeBuildingEditModal()">
+    <div class="modal-box modal-box--sm" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="material-icons text-cyan">apartment</span>
+          <div>
+            <h3>Customize Building Name</h3>
+            <p>Set the building / complex name for this parking area</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeBuildingEditModal()"><span
+            class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        @if (isSuperAdmin()) {
+        <div class="form-group">
+          <label class="form-label">Owner *</label>
+          <select class="form-input" [ngModel]="settingsOwnerId()"
+            (ngModelChange)="onSettingsOwnerChange($event)">
+            <option value="" disabled>Select owner</option>
+            @for (o of owners(); track o.id) {
+            <option [value]="o.id">{{ o.fullName }} ({{ o.username }})</option>
+            }
+          </select>
+          @if (ownersLoadFailed()) {
+          <span class="form-hint">Owner list load failed — please check the connection and refresh the page.</span>
+          } @else if (owners().length === 0) {
+          <span class="form-hint">No owner found — create an owner in Owner Management first.</span>
+          }
+        </div>
+        }
+        <div class="form-group">
+          <label class="form-label">Building / Complex Name *</label>
+          <input type="text" class="form-input" placeholder="e.g. Green City Commercial Tower"
+            [(ngModel)]="buildingNameInput" (keyup.enter)="submitBuildingName()" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-modal btn-modal--ghost" (click)="closeBuildingEditModal()">Cancel</button>
+        <button class="btn-modal btn-modal--primary" (click)="submitBuildingName()">
+          <span class="material-icons">save</span> Save Building Name
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showAddFloorModal()) {
+  <div class="modal-backdrop" (click)="closeAddFloorModal()">
+    <div class="modal-box modal-box--lg floor-builder-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="material-icons text-cyan">layers</span>
+          <div>
+            <h3>Add New Floor &amp; Customize Zones</h3>
+            <p>Set Building Name, Floor Name, number of Zones, Slots &amp; Vehicle Slot Ranges</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeAddFloorModal()"><span class="material-icons">close</span></button>
+      </div>
+
+      <div class="modal-body" style="max-height:70vh;overflow-y:auto">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Building Name *</label>
+            <input type="text" class="form-input" placeholder="e.g. Green City Tower"
+              [(ngModel)]="floorBuilderForm.buildingName" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Floor Name *</label>
+            <input type="text" class="form-input" placeholder="e.g. 2nd Floor, 3rd Floor"
+              [(ngModel)]="floorBuilderForm.floorName" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Number of Zones * (1–10)</label>
+            <input type="number" class="form-input" min="1" max="10" placeholder="e.g. 2"
+              [ngModel]="floorBuilderForm.zoneCount" (ngModelChange)="onFloorZoneCountChange($event)"
+              (blur)="onFloorZoneCountBlur()" />
+          </div>
+        </div>
+
+        @if (isSuperAdmin()) {
+        <div class="form-group mt-3">
+          <label class="form-label">Owner *</label>
+          <select class="form-input" [ngModel]="newFloorOwnerId()"
+            (ngModelChange)="selectedFloorOwnerId.set($event)">
+            <option value="" disabled>Select owner</option>
+            @for (o of owners(); track o.id) {
+            <option [value]="o.id">{{ o.fullName }} ({{ o.username }})</option>
+            }
+          </select>
+          @if (ownersLoadFailed()) {
+          <span class="form-hint">Owner list load failed — please check the connection and refresh the page.</span>
+          } @else if (owners().length === 0) {
+          <span class="form-hint">No owner found — create an owner in Owner Management first.</span>
+          }
+        </div>
+        }
+
+        <div class="fb-zones-list">
+          @for (z of floorBuilderForm.zones; track $index; let zIdx = $index) {
+          <div class="fb-zone-card">
+            <div class="fb-zone-card__head">
+              <strong>Zone {{ zIdx + 1 }} Setup</strong>
+              <span class="fb-zone-badge">{{ z.code }} · {{ z.totalUnits }} Slots</span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Zone Name</label>
+                <input type="text" class="form-input" [(ngModel)]="z.name" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Zone Code / Prefix</label>
+                <input type="text" class="form-input" maxlength="4" [(ngModel)]="z.code" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Total Slots</label>
+                <input type="number" class="form-input" min="5" max="60"
+                  [ngModel]="z.totalUnits"
+                  (ngModelChange)="onBuilderZoneUnitsChange(zIdx, $event)" />
+              </div>
+            </div>
+
+            <div class="form-group mt-2">
+              <label class="form-label">Allowed Vehicle Types in this Zone</label>
+              <div class="cz-type-chips">
+                @for (opt of allVehicleTypeOptions; track opt.type) {
+                <button type="button" class="cz-type-chip"
+                  [class.cz-type-chip--active]="z.allowedVehicleTypes.includes(opt.type)"
+                  (click)="toggleBuilderZoneVehicle(zIdx, opt.type)">
+                  <span class="material-icons">{{ opt.icon }}</span>
+                  <span>{{ opt.label }}</span>
+                </button>
+                }
+              </div>
+            </div>
+
+            @if (z.allowedVehicleTypes.length > 0) {
+            <div class="form-group mt-2">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <label class="form-label" style="margin:0">Slot Ranges (Auto-divided across {{ z.totalUnits }} slots)</label>
+                <button type="button" class="btn-add-range" (click)="addRangeToBuilderZone(zIdx)">
+                  <span class="material-icons">add</span> Add Range
+                </button>
+              </div>
+              @for (rng of z.slotRanges; track $index; let rIdx = $index) {
+              <div class="slot-range-row">
+                <span class="range-prefix">{{ z.code }}-</span>
+                <input type="number" class="form-input range-num" min="1" [max]="z.totalUnits"
+                  [(ngModel)]="rng.fromSlot" />
+                <span>to</span>
+                <span class="range-prefix">{{ z.code }}-</span>
+                <input type="number" class="form-input range-num" min="1" [max]="z.totalUnits"
+                  [(ngModel)]="rng.toSlot" />
+                <select class="form-input range-select" [(ngModel)]="rng.vehicleType">
+                  @for (opt of allVehicleTypeOptions; track opt.type) {
+                  <option [value]="opt.type">{{ opt.label }}</option>
+                  }
+                </select>
+                <button type="button" class="btn-remove-range" (click)="removeRangeFromBuilderZone(zIdx, rIdx)"
+                  title="Remove">
+                  <span class="material-icons">close</span>
+                </button>
+              </div>
+              }
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-modal btn-modal--ghost" (click)="closeAddFloorModal()">Cancel</button>
+        <button class="btn-modal btn-modal--primary" (click)="submitAddFloor()">
+          <span class="material-icons">save</span> Save Floor &amp; Generate Slot Boxes
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showEditFloorModal() && editingFloor()) {
+  <div class="modal-backdrop" (click)="closeEditFloorModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="material-icons text-cyan">layers</span>
+          <div>
+            <h3>Customize Floor: {{ editingFloor()?.name }}</h3>
+            <p>Rename floor, add zones, or customize / delete zones on this floor</p>
+          </div>
+        </div>
+        <button class="modal-close" (click)="closeEditFloorModal()"><span class="material-icons">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Floor Name *</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="text" class="form-input" [(ngModel)]="editFloorNameInput"
+              (keyup.enter)="submitEditFloorName()" />
+            <button type="button" class="btn-modal btn-modal--primary" (click)="submitEditFloorName()"
+              style="white-space:nowrap">
+              <span class="material-icons">save</span> Rename
+            </button>
+          </div>
+          <label class="form-label" style="margin-top:12px">Floor Order</label>
+          <input type="number" class="form-input" min="0" [(ngModel)]="editFloorOrderInput" />
+          <span class="form-hint">Smaller order numbers appear first. Saving happens with the Rename button.</span>
+        </div>
+
+        <div class="form-group" style="margin-top:22px;padding-top:16px;border-top:1.5px solid #e2e8f0">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <label class="form-label" style="margin:0">Zones on {{ editingFloor()?.name }} ({{
+              zonesForEditingFloor().length }})</label>
+            <button type="button" class="btn-add-range" (click)="addZoneToEditingFloor()">
+              <span class="material-icons">add</span> Add Zone
+            </button>
+          </div>
+          @for (zn of zonesForEditingFloor(); track zn.id) {
+          <div class="floor-zone-list-row">
+            <div class="floor-zone-list-row__info">
+              <span class="fb-zone-badge">{{ zn.code }}</span>
+              <div>
+                <strong>{{ zn.name }}</strong>
+                <div style="font-size:0.75rem;color:#64748b">{{ zn.totalUnits }} Slots · {{ (zn.allowedVehicleTypes ||
+                  []).join(', ') || 'All' }}</div>
+              </div>
+            </div>
+            <div class="floor-zone-list-row__actions">
+              <button type="button" class="btn-zone-customize" (click)="customizeZoneFromFloorModal(zn)">
+                <span class="material-icons">tune</span> Customize
+              </button>
+              <button type="button" class="btn-zone-delete" (click)="deleteZone(zn.id)">
+                <span class="material-icons">delete_outline</span> Delete
+              </button>
+            </div>
+          </div>
+          } @empty {
+          <p style="font-size:0.82rem;color:#64748b;margin:8px 0">No zones on this floor yet. Click "+ Add Zone" to
+            create one.</p>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-modal btn-modal--danger" (click)="deleteFloor(editingFloor()!.id)"
+          style="margin-right:auto">
+          <span class="material-icons">delete_outline</span> Delete Floor
+        </button>
+        <button class="btn-modal btn-modal--ghost" (click)="closeEditFloorModal()">Close</button>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (deleteConfirmTarget()) {
+  <div class="modal-backdrop" style="z-index:1100" (click)="cancelDeleteTarget()">
+    <div class="modal-box" style="max-width:420px;border-radius:16px;overflow:hidden" (click)="$event.stopPropagation()">
+      <div class="modal-header" style="background:#fef2f2;border-bottom:1px solid #fecaca">
+        <div class="modal-title-group">
+          <span class="material-icons" style="color:#dc2626">warning_amber</span>
+          <h3 style="color:#991b1b;margin:0">
+            Delete {{ deleteConfirmTarget()!.type === 'floor' ? 'Floor' : 'Zone' }}?
+          </h3>
+        </div>
+        <button class="modal-close-btn" (click)="cancelDeleteTarget()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px;display:flex;cursor:pointer">
+          <span class="material-icons" style="font-size:18px">close</span>
+        </button>
+      </div>
+      <div class="modal-body" style="padding:18px 20px">
+        <p style="margin:0;font-size:14px;color:#334155;line-height:1.5">
+          Are you sure you want to delete <strong>{{ deleteConfirmTarget()!.name }}</strong>?
+          @if (deleteConfirmTarget()!.type === 'floor') {
+          <span> The floor and all its zones will be permanently deleted.</span>
+          } @else {
+          <span> The zone will be permanently deleted.</span>
+          }
+          @if (!deleteConfirmTarget()!.canDelete) {
+          <span style="display:block;margin-top:10px;font-weight:700;color:#b91c1c">
+            {{ deleteConfirmTarget()!.deleteBlockReason }}
+          </span>
+          }
+        </p>
+      </div>
+      <div class="modal-footer" style="padding:12px 20px;background:#f8fafc;display:flex;justify-content:flex-end;gap:10px">
+        <button type="button" class="btn-modal btn-modal--ghost" (click)="cancelDeleteTarget()">Cancel</button>
+        <button type="button" class="btn-modal btn-modal--danger" (click)="confirmDeleteTarget()"
+          [disabled]="!deleteConfirmTarget()!.canDelete">
+          <span class="material-icons">delete_outline</span> Yes, Delete
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+</div>

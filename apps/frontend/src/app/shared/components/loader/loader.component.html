@@ -1,0 +1,47 @@
+@if (isVisible) {
+  <div [class]="inline ? 'loader-inline' : 'loader-overlay'" role="status" aria-label="Loading">
+    <div class="loader-ring-wrap">
+      <svg class="loader-svg" viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="spLoaderGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#22c55e" />
+            <stop offset="55%" stop-color="#06b6d4" />
+            <stop offset="100%" stop-color="#00e5ff" />
+          </linearGradient>
+          <filter id="spDotGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <circle
+          class="loader-arc"
+          cx="60"
+          cy="60"
+          r="54"
+          fill="none"
+          stroke="url(#spLoaderGrad)"
+          stroke-width="3.2"
+          stroke-linecap="round"
+          stroke-dasharray="249.76 89.53"
+        />
+
+        <circle
+          class="loader-dot"
+          cx="55.29"
+          cy="6.21"
+          r="5.2"
+          fill="url(#spLoaderGrad)"
+          stroke="#ffffff"
+          stroke-width="1.6"
+          filter="url(#spDotGlow)"
+        />
+      </svg>
+
+      <img src="favicon.png" alt="Smart Parking" class="loader-logo" />
+    </div>
+  </div>
+}

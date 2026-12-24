@@ -1,0 +1,768 @@
+<div class="reports-container">
+  @if (toastMessage()) {
+    <div class="toast-alert">
+      <span class="material-icons">info</span>
+      <span>{{ toastMessage() }}</span>
+    </div>
+  }
+
+  <div class="page-header">
+    <div class="page-header__left">
+      <div class="page-header__icon">
+        <span class="material-icons">assignment_return</span>
+      </div>
+      <div>
+        <h1 class="page-header__title">Refund &amp; Package Cancellation Requests</h1>
+        <p class="page-header__subtitle">
+          Super Admin / Owner approve refunds (own request included); Managers &amp; Guards only request. Cleared payout exits the subscription.
+        </p>
+      </div>
+    </div>
+    <div class="page-header__right">
+      <button class="btn btn--primary" (click)="openRequestModal()">
+        <span>Submit Cancellation / Refund</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-card--today" (click)="toggleTodayPanel()" title="Click to view today's refund requests">
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <span class="material-icons">today</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Today's Refund Requests</span>
+        <h3 class="kpi-card__value text-green">{{ todayCount() }} <span class="kpi-today-hint">requests today</span></h3>
+      </div>
+      <span class="material-icons kpi-expand-icon">{{ showTodayPanel() ? 'expand_less' : 'expand_more' }}</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--amber">
+        <span class="material-icons">hourglass_top</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Pending Owner Approval</span>
+        <h3 class="kpi-card__value text-amber">{{ pendingCount() }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <span class="material-icons">paid</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Approved (Ready for Payout)</span>
+        <h3 class="kpi-card__value text-blue">{{ approvedCount() }}</h3>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__icon kpi-card__icon--cyan">
+        <span class="material-icons">currency_exchange</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Total Refund</span>
+        <h3 class="kpi-card__value text-cyan">৳{{ totalRefundAmount().toLocaleString() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  @if (showTodayPanel()) {
+    <div class="today-panel">
+      <div class="today-panel__header">
+        <span class="material-icons">today</span>
+        <strong>Today's Requests ({{ todayCount() }})</strong>
+        <button class="today-panel__close" (click)="toggleTodayPanel()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+      @if (todayRequests().length === 0) {
+        <p class="today-empty">No refund requests have come in today.</p>
+      } @else {
+        <div class="today-list">
+          @for (req of todayRequests(); track req.id) {
+            <div class="today-item">
+              <span class="today-item__serial">#{{ req.serialNo < 10 ? '0' + req.serialNo : req.serialNo }}</span>
+              <div class="today-item__info">
+                <strong>{{ req.memberName }}</strong>
+                <span>{{ req.vehicleNumber }}</span>
+                @if (req.token) { <span>{{ req.token }}</span> }
+              </div>
+              <span class="today-item__amount">৳{{ req.refundAmount.toLocaleString() }}</span>
+              <span class="status-badge"
+                [class.status-badge--pending]="req.status === 'pending'"
+                [class.status-badge--approved]="req.status === 'approved'"
+                [class.status-badge--completed]="req.status === 'completed'"
+                [class.status-badge--rejected]="req.status === 'rejected'"
+              >{{ req.status }}</span>
+            </div>
+          }
+        </div>
+        @if (todayCount() > todayRequests().length) {
+          <p class="today-empty">Showing {{ todayRequests().length }} of {{ todayCount() }} requests from today.</p>
+        }
+      }
+    </div>
+  }
+
+  <div class="toolbar-card">
+    <div class="search-box">
+      <span class="material-icons">search</span>
+      <input
+        type="text"
+        placeholder="Search by member name, vehicle, phone, or package..."
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
+      />
+      @if (searchQuery()) {
+        <button class="search-box__clear" (click)="searchQuery.set('')">
+          <span class="material-icons">close</span>
+        </button>
+      }
+    </div>
+
+    <div class="filter-group">
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'all'"
+        (click)="statusFilter.set('all')"
+      >
+        All ({{ totalCount() }})
+      </button>
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'pending'"
+        (click)="statusFilter.set('pending')"
+      >
+        Pending ({{ pendingCount() }})
+      </button>
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'approved'"
+        (click)="statusFilter.set('approved')"
+      >
+        Approved Payout ({{ approvedCount() }})
+      </button>
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'completed'"
+        (click)="statusFilter.set('completed')"
+      >
+        Completed ({{ completedCount() }})
+      </button>
+      <button
+        class="pill-btn"
+        [class.pill-btn--active]="statusFilter() === 'rejected'"
+        (click)="statusFilter.set('rejected')"
+      >
+        Rejected ({{ rejectedCount() }})
+      </button>
+    </div>
+  </div>
+
+  <div class="req-list">
+    @for (req of pagedRequests(); track req.id) {
+      <div class="req-card"
+        [class.req-card--pending]="req.status === 'pending'"
+        [class.req-card--approved]="req.status === 'approved'"
+        [class.req-card--completed]="req.status === 'completed'"
+        [class.req-card--rejected]="req.status === 'rejected'"
+      >
+
+        <div class="req-card__top">
+          <span class="serial-badge">#{{ req.serialNo < 10 ? '0' + req.serialNo : req.serialNo }}</span>
+          <span class="req-id-text">{{ req.id }}</span>
+          <span class="req-date">{{ req.requestedAt }}</span>
+          <div class="req-card__status-actions">
+            <span
+              class="status-badge"
+              [class.status-badge--pending]="req.status === 'pending'"
+              [class.status-badge--approved]="req.status === 'approved'"
+              [class.status-badge--completed]="req.status === 'completed'"
+              [class.status-badge--rejected]="req.status === 'rejected'"
+            >
+              @if (req.status === 'pending') {
+                <span class="dot dot--amber"></span> Pending Approval
+              } @else if (req.status === 'approved') {
+                <span class="dot dot--blue"></span> Approved — Awaiting Payout
+              } @else if (req.status === 'completed') {
+                <span class="material-icons status-check-icon">check_circle</span> Refund Successful
+              } @else {
+                <span class="dot dot--red"></span> Rejected
+              }
+            </span>
+          </div>
+        </div>
+
+        <div class="req-card__body">
+          <div class="req-card__member">
+            <div class="req-member-name">
+              <span class="material-icons">person</span>
+              <strong>{{ req.memberName }}</strong>
+            </div>
+            <div class="req-member-phone">
+              <span class="material-icons">phone_iphone</span>
+              <span>{{ req.memberPhone }}</span>
+            </div>
+            <div class="req-vehicle-row">
+              <span class="vehicle-plate">{{ req.vehicleNumber }}</span>
+            </div>
+            @if (req.token) {
+              <div class="req-tn-row">
+                <span class="token-plate">{{ req.token }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="req-card__package">
+            <div class="req-pkg-name">
+              <span class="material-icons">inventory_2</span>
+              <span>{{ req.packageName }}</span>
+            </div>
+            <div class="req-reason-row">
+              <span class="reason-label">Reason:</span>
+              <span class="reason-preview">{{ req.reason | slice:0:60 }}{{ req.reason.length > 60 ? '...' : '' }}</span>
+              <button class="btn-view-reason" (click)="openReasonModal(req.reason)">
+                <span class="material-icons">visibility</span> View
+              </button>
+            </div>
+            <div class="req-requester">
+              <span class="role-pill"
+                [class.role-pill--manager]="req.requestedBy.role === 'manager'"
+                [class.role-pill--guard]="req.requestedBy.role === 'guard'"
+              >{{ req.requestedBy.role | uppercase }}</span>
+              <span>{{ req.requestedBy.name }}</span>
+            </div>
+          </div>
+
+          <div class="req-card__right">
+            <div class="req-amount-block">
+              <div class="req-amount-row">
+                <span class="req-amount-label">Paid</span>
+                <span class="paid-amount">৳{{ req.paidAmount.toLocaleString() }}</span>
+              </div>
+              <div class="req-amount-row">
+                <span class="req-amount-label">Refund</span>
+                <span class="refund-amount">৳{{ req.refundAmount.toLocaleString() }}</span>
+              </div>
+            </div>
+
+            <div class="method-cell">
+              <span
+                class="method-pill"
+                [class.method-pill--bkash]="req.refundMethod === 'bKash'"
+                [class.method-pill--nagad]="req.refundMethod === 'Nagad'"
+                [class.method-pill--rocket]="req.refundMethod === 'Rocket'"
+                [class.method-pill--cash]="req.refundMethod === 'Cash'"
+              >{{ paymentMethodLabel(req.refundMethod) }}</span>
+              @if (req.payoutNumber) {
+                <span class="method-num">{{ req.payoutNumber }}</span>
+              } @else {
+                <span class="method-num">At Desk / Gate</span>
+              }
+            </div>
+
+            <div class="req-actions">
+              @if (req.status === 'pending' && canApprove()) {
+                <div class="approval-buttons">
+                  <button class="btn-approve" (click)="openReviewModal(req, 'approve')">
+                    <span class="material-icons">check</span>
+                    <span>Approve</span>
+                  </button>
+                  <button class="btn-reject" (click)="openReviewModal(req, 'reject')">
+                    <span class="material-icons">close</span>
+                    <span>Reject</span>
+                  </button>
+                </div>
+              } @else if (req.status === 'pending' && !canApprove()) {
+                <span class="pending-hint">Awaiting Owner Approval</span>
+              }
+
+              @if (req.status === 'approved' && canPayout()) {
+                <button class="btn-payout" (click)="openPayoutModal(req)">
+                  <span class="material-icons">payments</span>
+                  <span>Confirm Payment (৳{{ req.refundAmount.toLocaleString() }})</span>
+                </button>
+              }
+
+              @if (req.status === 'completed') {
+                <span class="completed-check">
+                  <span class="material-icons">verified</span>
+                  <span>Disbursed &amp; Completed</span>
+                </span>
+                @if (req.disbursedBy) {
+                  <div class="reviewed-hint">Paid by {{ req.disbursedBy.name }} ({{ req.disbursedAt }})</div>
+                }
+              }
+
+              @if (req.status === 'rejected') {
+                <span class="rejected-label">
+                  <span class="material-icons">block</span>
+                  <span>Rejected</span>
+                </span>
+                @if (req.reviewedBy) {
+                  <div class="reviewed-hint">By {{ req.reviewedBy.name }}</div>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <span class="material-icons">assignment_turned_in</span>
+        <h3>No refund requests found</h3>
+        <p>When customers request a package cancellation, managers or guards can submit requests here.</p>
+        <button class="btn btn--primary" (click)="openRequestModal()">
+          <span>Submit Request</span>
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="pagination-bar">
+      <div class="pagination-info">
+        Showing {{ (currentPage() - 1) * PAGE_SIZE + 1 }} -
+        {{ currentPage() * PAGE_SIZE > filteredRequests().length ? filteredRequests().length : currentPage() * PAGE_SIZE }}
+        of {{ displayTotal() }} requests
+        @if (isCapped()) {
+          <span>— showing first {{ filteredRequests().length }} matches; refine the search/filter to see the rest.</span>
+        } @else if (isPartiallyLoaded()) {
+          <span>— {{ filteredRequests().length }} loaded so far; go to the last page to load more.</span>
+        }
+      </div>
+      <div class="pagination-controls">
+        <button
+          type="button"
+          class="page-nav-btn"
+          [disabled]="currentPage() === 1"
+          (click)="goToPage(currentPage() - 1)"
+        >
+          <span class="material-icons">chevron_left</span>
+          <span>Prev</span>
+        </button>
+
+        <div class="page-numbers">
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="page-number-btn"
+              [class.page-number-btn--active]="currentPage() === p"
+              (click)="goToPage(p)"
+            >
+              {{ p }}
+            </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="page-nav-btn"
+          [disabled]="currentPage() === totalPages()"
+          (click)="goToPage(currentPage() + 1)"
+        >
+          <span>Next</span>
+          <span class="material-icons">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (isRequestModalOpen()) {
+  <div class="modal-backdrop" (click)="closeRequestModal()">
+    <div class="modal-dialog modal-dialog--md" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-header__title-group">
+          <span class="material-icons">assignment_return</span>
+          <h2>Package Cancellation &amp; Refund</h2>
+        </div>
+        <button class="modal-close-btn" (click)="closeRequestModal()">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <div class="modal-form">
+        <div class="autofill-search-box">
+          <label>
+            <span class="material-icons">search</span>
+            <strong>Enter Vehicle Number or TN Number:</strong>
+          </label>
+          <div class="input-with-icon input-with-icon--highlight">
+            <span class="material-icons">directions_car</span>
+            <input
+              type="text"
+              placeholder="e.g. DHA-12-3456 or TN-849301..."
+              [value]="vehicleSearchInput()"
+              (input)="onSearchVehicleOrTN($any($event.target).value)"
+              autofocus
+            />
+            @if (autoMatchedRecord()) {
+              <span class="matched-badge">
+                <span class="material-icons">check_circle</span>
+                Matched!
+              </span>
+            }
+          </div>
+
+          @if (!isFormRevealed()) {
+            <div class="search-prompt">
+              <span class="material-icons">info</span>
+              <p>
+                Type a registered vehicle number or TN (token) number above to auto-fill member &amp; package details.
+              </p>
+              <button type="button" class="btn-text-link" (click)="revealFormManually()">
+                Or click here for manual entry &rarr;
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (isFormRevealed()) {
+          @if (autoMatchedRecord()) {
+            <div class="autofill-success-banner">
+              <span class="material-icons">verified</span>
+              <div>
+                <strong>Auto-filled: {{ autoMatchedRecord()!.customerName }}</strong>
+                <span>
+                  {{ autoMatchedRecord()!.vehicleModel || autoMatchedRecord()!.vehicleType }} &bull;
+                  Token: {{ autoMatchedRecord()!.token }} &bull;
+                  Slot: {{ autoMatchedRecord()!.assignedSlot }} &bull;
+                  Paid: ৳{{ autoMatchedRecord()!.amount.toLocaleString() }}
+                </span>
+              </div>
+            </div>
+          }
+
+          <form [formGroup]="requestForm" (ngSubmit)="onSubmitRequest()" class="revealed-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Member Name <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <span class="material-icons">person</span>
+                  <input type="text" formControlName="memberName" placeholder="e.g. Rahim Uddin" [readonly]="!!autoMatchedRecord()" />
+                </div>
+                @if (requestForm.get('memberName')?.touched && requestForm.get('memberName')?.invalid) {
+                  <span class="form-error">Enter the member name (at least 3 characters).</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Member Phone (11 digits) <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <span class="material-icons">phone_iphone</span>
+                  <input
+                    type="tel"
+                    formControlName="memberPhone"
+                    maxlength="11"
+                    (input)="onPhoneInput($event, 'memberPhone')"
+                    placeholder="e.g. 01712345678"
+                  />
+                </div>
+                @if (requestForm.get('memberPhone')?.touched && requestForm.get('memberPhone')?.invalid) {
+                  <span class="form-error">Enter an 11-digit mobile number starting with 01.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Vehicle License Plate <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <span class="material-icons">directions_car</span>
+                  <input type="text" formControlName="vehicleNumber" placeholder="e.g. DHA-12-3456" [readonly]="!!autoMatchedRecord()" />
+                </div>
+                @if (requestForm.get('vehicleNumber')?.touched && requestForm.get('vehicleNumber')?.invalid) {
+                  <span class="form-error">Enter the vehicle license plate.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Subscribed Package <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <span class="material-icons">inventory_2</span>
+                  <input type="text" formControlName="packageName" placeholder="e.g. Monthly Pass (Car)" [readonly]="!!autoMatchedRecord()" />
+                </div>
+                @if (requestForm.get('packageName')?.touched && requestForm.get('packageName')?.invalid) {
+                  <span class="form-error">Enter the subscribed package name.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Original Paid Amount (BDT ৳) <span class="required">*</span></label>
+                <div class="input-with-icon">
+                  <span class="taka-prefix">৳</span>
+                  <input type="number" formControlName="paidAmount" placeholder="3500" [readonly]="!!autoMatchedRecord()" />
+                </div>
+                @if (requestForm.get('paidAmount')?.touched && requestForm.get('paidAmount')?.invalid) {
+                  <span class="form-error">Enter the original paid amount.</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label>Refund Amount (BDT ৳) <span class="required">*</span></label>
+                <div class="input-with-icon input-with-icon--cyan">
+                  <span class="taka-prefix taka-prefix--cyan">৳</span>
+                  <input type="number" formControlName="refundAmount" placeholder="2800" />
+                </div>
+                @if (requestForm.get('refundAmount')?.touched && requestForm.get('refundAmount')?.invalid) {
+                  <span class="form-error">Enter a refund amount greater than 0.</span>
+                }
+              </div>
+
+              <div class="form-group form-group--full">
+                <label>How will the customer receive the refund? <span class="required">*</span></label>
+                <div class="method-selector">
+                  <label class="method-radio method-radio--bkash" [class.selected]="requestForm.get('refundMethod')?.value === 'bKash'">
+                    <input
+                      type="radio"
+                      name="refundMethodRadio"
+                      value="bKash"
+                      [checked]="requestForm.get('refundMethod')?.value === 'bKash'"
+                      (change)="onRefundMethodChange('bKash')"
+                    />
+                    <div class="method-badge method-badge--bkash">bKash</div>
+                    <strong>bKash</strong>
+                  </label>
+
+                  <label class="method-radio method-radio--nagad" [class.selected]="requestForm.get('refundMethod')?.value === 'Nagad'">
+                    <input
+                      type="radio"
+                      name="refundMethodRadio"
+                      value="Nagad"
+                      [checked]="requestForm.get('refundMethod')?.value === 'Nagad'"
+                      (change)="onRefundMethodChange('Nagad')"
+                    />
+                    <div class="method-badge method-badge--nagad">Nagad</div>
+                    <strong>Nagad</strong>
+                  </label>
+
+                  <label class="method-radio method-radio--rocket" [class.selected]="requestForm.get('refundMethod')?.value === 'Rocket'">
+                    <input
+                      type="radio"
+                      name="refundMethodRadio"
+                      value="Rocket"
+                      [checked]="requestForm.get('refundMethod')?.value === 'Rocket'"
+                      (change)="onRefundMethodChange('Rocket')"
+                    />
+                    <div class="method-badge method-badge--rocket">🚀</div>
+                    <strong>Rocket</strong>
+                  </label>
+
+                  <label class="method-radio method-radio--cash" [class.selected]="requestForm.get('refundMethod')?.value === 'Cash'">
+                    <input
+                      type="radio"
+                      name="refundMethodRadio"
+                      value="Cash"
+                      [checked]="requestForm.get('refundMethod')?.value === 'Cash'"
+                      (change)="onRefundMethodChange('Cash')"
+                    />
+                    <div class="method-badge method-badge--cash">
+                      <span class="material-icons">payments</span>
+                    </div>
+                    <strong>Cash (Gate / Desk)</strong>
+                  </label>
+                </div>
+              </div>
+
+              @if (requestForm.get('refundMethod')?.value !== 'Cash') {
+                <div class="form-group form-group--full">
+                  <label>
+                    {{ paymentMethodLabel(requestForm.get('refundMethod')?.value) }} Account Number (11 digits)
+                    <span class="required">*</span>
+                  </label>
+                  <div class="input-with-icon">
+                    <span class="material-icons">smartphone</span>
+                    <input
+                      type="tel"
+                      formControlName="payoutNumber"
+                      maxlength="11"
+                      (input)="onPhoneInput($event, 'payoutNumber')"
+                      placeholder="e.g. 01712345678"
+                    />
+                  </div>
+                  @if (requestForm.get('payoutNumber')?.touched && requestForm.get('payoutNumber')?.invalid) {
+                    <span class="form-error">Enter the 11-digit payout account number starting with 01, or select Cash.</span>
+                  }
+                </div>
+              } @else {
+                <div class="cash-notice-box">
+                  <span class="material-icons">payments</span>
+                  <span>Cash will be disbursed directly by Manager / Guard at the gate upon owner approval.</span>
+                </div>
+              }
+
+              <div class="form-group form-group--full">
+                <label>Reason for Cancellation / Refund Details <span class="required">*</span></label>
+                <textarea
+                  formControlName="reason"
+                  rows="2"
+                  placeholder="Explain why customer wants cancellation (e.g. Relocated to another office / sold vehicle)."
+                ></textarea>
+                @if (requestForm.get('reason')?.touched && requestForm.get('reason')?.invalid) {
+                  <span class="form-error">Please explain the cancellation details (at least 3 characters).</span>
+                }
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn--outline" (click)="closeRequestModal()">Cancel</button>
+              <button type="submit" class="btn btn--primary" [disabled]="isSubmittingRequest()">
+                <span class="material-icons">send</span>
+                <span>{{ isSubmittingRequest() ? 'Submitting...' : 'Submit Request to Owner' }}</span>
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (isReviewModalOpen() && reviewTarget()) {
+  <div class="modal-backdrop" (click)="closeReviewModal()">
+    <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+      <div class="review-modal-content">
+        <div
+          class="review-modal-icon"
+          [class.review-modal-icon--approve]="reviewAction() === 'approve'"
+          [class.review-modal-icon--reject]="reviewAction() === 'reject'"
+        >
+          <span class="material-icons">{{ reviewAction() === 'approve' ? 'verified' : 'cancel' }}</span>
+        </div>
+
+        <h3>
+          {{ reviewAction() === 'approve' ? 'Approve Cancellation Request?' : 'Reject Request?' }}
+        </h3>
+        <p class="review-summary">
+          <strong>{{ reviewTarget()!.memberName }}</strong> ({{ reviewTarget()!.vehicleNumber }})
+          <br />
+          Approved Refund: <strong class="text-cyan">৳{{ reviewTarget()!.refundAmount.toLocaleString() }}</strong>
+          via <strong>{{ paymentMethodLabel(reviewTarget()!.refundMethod) }}</strong>
+          @if (reviewTarget()!.payoutNumber) {
+            ({{ reviewTarget()!.payoutNumber }})
+          }
+        </p>
+
+        <div class="review-notes-box">
+          <label>Owner Decision Notes</label>
+          <textarea
+            rows="2"
+            [value]="reviewNotes()"
+            (input)="reviewNotes.set($any($event.target).value)"
+            placeholder="Add decision notes for disbursement..."
+          ></textarea>
+        </div>
+
+        <div class="review-actions">
+          <button class="btn btn--outline" (click)="closeReviewModal()">Cancel</button>
+          @if (reviewAction() === 'approve') {
+            <button class="btn btn--success" (click)="confirmReview()">
+              <span class="material-icons">check</span>
+              <span>Approve (Ready for Payout)</span>
+            </button>
+          } @else {
+            <button class="btn btn--danger" (click)="confirmReview()">
+              <span class="material-icons">close</span>
+              <span>Confirm Rejection</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (isPayoutModalOpen() && payoutTarget()) {
+  <div class="modal-backdrop" (click)="closePayoutModal()">
+    <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+      <div class="payout-modal-content">
+        <div class="payout-modal-icon">
+          <span class="material-icons">payments</span>
+        </div>
+
+        <h3>Confirm Payment &amp; Complete Refund</h3>
+        <p class="payout-subtitle">
+          Confirm that the refund amount has been disbursed to the customer.
+        </p>
+
+        <div class="payout-summary-card">
+          <div class="payout-row">
+            <span>Customer Name:</span>
+            <strong>{{ payoutTarget()!.memberName }}</strong>
+          </div>
+          <div class="payout-row">
+            <span>Vehicle:</span>
+            <strong>{{ payoutTarget()!.vehicleNumber }}</strong>
+          </div>
+          <div class="payout-row">
+            <span>Refund Amount:</span>
+            <strong class="text-cyan text-lg">৳{{ payoutTarget()!.refundAmount.toLocaleString() }}</strong>
+          </div>
+          <div class="payout-row">
+            <span>Payment Method:</span>
+            <strong class="text-dark">{{ paymentMethodLabel(payoutTarget()!.refundMethod) }}</strong>
+          </div>
+          @if (payoutTarget()!.payoutNumber) {
+            <div class="payout-row">
+              <span>Account Number:</span>
+              <strong class="text-dark">{{ payoutTarget()!.payoutNumber }}</strong>
+            </div>
+          }
+        </div>
+
+        <div class="payout-form">
+          @if (payoutTarget()!.refundMethod !== 'Cash') {
+            <div class="form-group">
+              <label>{{ paymentMethodLabel(payoutTarget()!.refundMethod) }} Transaction ID (TrxID)</label>
+              <div class="input-with-icon">
+                <span class="material-icons">receipt</span>
+                <input
+                  type="text"
+                  placeholder="e.g. BK9X88291L (Optional)"
+                  [value]="payoutTrxId()"
+                  (input)="payoutTrxId.set($any($event.target).value)"
+                />
+              </div>
+            </div>
+          }
+
+          <div class="form-group">
+            <label>Confirmation Note</label>
+            <textarea
+              rows="2"
+              [value]="payoutNotes()"
+              (input)="payoutNotes.set($any($event.target).value)"
+              placeholder="e.g. Cash disbursed at Gate 2 desk / bKash money sent."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="payout-actions">
+          <button class="btn btn--outline" (click)="closePayoutModal()">Cancel</button>
+          <button class="btn btn--success btn--payout-confirm" (click)="confirmPayout()">
+            <span class="material-icons">check_circle</span>
+            <span>Confirm &amp; Complete Refund (৳{{ payoutTarget()!.refundAmount.toLocaleString() }})</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (isReasonModalOpen()) {
+  <div class="modal-backdrop" (click)="closeReasonModal()">
+    <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+      <div class="review-modal-content">
+        <div class="review-modal-icon review-modal-icon--approve">
+          <span class="material-icons">info</span>
+        </div>
+        <h3>Cancellation Reason</h3>
+        <p class="reason-full-text">{{ reasonViewText() }}</p>
+        <div class="review-actions">
+          <button class="btn btn--outline" (click)="closeReasonModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,231 @@
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background-color: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+
+  &__logo {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: #f8fafc;
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+
+  &__logo-img {
+    width: 162px;
+    max-width: 100%;
+    height: 48px;
+    object-fit: fill;
+    display: block;
+  }
+
+  &__nav {
+    flex: 1;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow-y: auto;
+  }
+
+  &__nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: #1e293b;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    border: 1px solid transparent;
+
+    &:hover {
+      background-color: #ecfeff;
+      color: #0891b2;
+      border-color: #cffafe;
+    }
+
+    &--active {
+      background-color: #f0fdfa !important;
+      color: #0891b2 !important;
+      font-weight: 600 !important;
+      border-color: #99f6e4 !important;
+
+      .sidebar__nav-icon {
+        color: #0891b2;
+      }
+    }
+  }
+
+  &__nav-icon {
+    font-size: 20px;
+    color: #64748b;
+  }
+
+  &__nav-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 700;
+    background: #0891b2;
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 10px;
+  }
+
+  &__footer {
+    padding: 14px 12px 20px;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  &__logout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    border: none;
+    box-shadow: 0 3px 10px rgba(239, 68, 68, 0.25);
+    width: 100%;
+    cursor: pointer;
+    transition: all 0.18s ease;
+
+    .material-icons {
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    &:hover {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(220, 38, 38, 0.35);
+    }
+  }
+}
+
+@media (max-width: 1024px) {
+  .sidebar {
+    width: 200px;
+    min-width: 200px;
+
+    &__nav-item {
+      padding: 9px 10px;
+      font-size: 13px;
+      gap: 10px;
+    }
+
+    &__nav-icon {
+      font-size: 18px;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 180px;
+    min-width: 180px;
+
+    &__nav-label {
+      font-size: 12.5px;
+    }
+
+    &__nav-item {
+      padding: 8px 10px;
+      gap: 8px;
+    }
+
+    &__logo {
+      padding: 14px 10px;
+    }
+
+    &__logout {
+      font-size: 12.5px;
+      padding: 8px 10px;
+      gap: 7px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .sidebar {
+    width: 56px;
+    min-width: 56px;
+
+    &__logo {
+      padding: 12px 6px;
+    }
+
+    &__logo-img {
+      max-width: 42px;
+      max-height: 42px;
+      object-fit: contain;
+    }
+
+    &__nav {
+      padding: 10px 4px;
+      align-items: center;
+    }
+
+    &__nav-item {
+      padding: 10px;
+      justify-content: center;
+      border-radius: 8px;
+      gap: 0;
+    }
+
+    &__nav-label,
+    &__badge {
+      display: none;
+    }
+
+    &__nav-icon {
+      font-size: 22px;
+    }
+
+    &__footer {
+      padding: 10px 4px 14px;
+    }
+
+    &__logout {
+      padding: 10px;
+      justify-content: center;
+      gap: 0;
+
+      span:last-child {
+        display: none;
+      }
+
+      .material-icons {
+        font-size: 20px;
+      }
+    }
+  }
+}

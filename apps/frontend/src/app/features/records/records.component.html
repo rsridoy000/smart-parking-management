@@ -1,0 +1,465 @@
+<div class="records-container">
+  @if (loadError()) {
+  <div style="color:#dc2626;font-weight:600;padding:8px 0">{{ loadError() }}</div>
+  }
+  <div class="page-header">
+    <div class="page-header__left">
+      <div class="page-header__icon">
+        <span class="material-icons">receipt_long</span>
+      </div>
+      <div>
+        <h1 class="page-header__title">Parking &amp; Vehicle Records Analytics</h1>
+      <p class="page-header__subtitle">
+  Monitor vehicle entries and exits, search records, and filter parking activity by date range.
+</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div
+      class="kpi-card kpi-card--today-records"
+      (click)="clickTodayRecords()"
+      title="Click to view today's records"
+    >
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <span class="material-icons">table_view</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Today's Records</span>
+        <h3 class="kpi-card__value text-blue">{{ todayRecordsCount() }}</h3>
+
+      </div>
+    </div>
+
+    <div
+      class="kpi-card kpi-card--today-daily"
+      (click)="clickTodayDaily()"
+      title="Click to filter today's daily package records"
+    >
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <span class="material-icons">today</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Today Daily Package</span>
+        <h3 class="kpi-card__value text-green">{{ todayDailyCount() }}</h3>
+
+      </div>
+    </div>
+
+    <div
+      class="kpi-card kpi-card--today-monthly"
+      (click)="clickTodayMonthly()"
+      title="Click to filter today's monthly pass records"
+    >
+      <div class="kpi-card__icon kpi-card__icon--purple">
+        <span class="material-icons">card_membership</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Today Monthly Pass</span>
+        <h3 class="kpi-card__value text-purple">{{ todayMonthlyCount() }}</h3>
+      </div>
+    </div>
+
+    <div
+      class="kpi-card kpi-card--collection"
+      title="Total gate and pass revenue collected today"
+    >
+      <div class="kpi-card__icon kpi-card__icon--amber">
+        <span class="material-icons">payments</span>
+      </div>
+      <div class="kpi-card__content">
+        <span class="kpi-card__label">Today's Collection</span>
+        <h3 class="kpi-card__value text-amber">{{ todayCollectionFormatted() }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="search-box">
+      <span class="material-icons">search</span>
+      <input
+        type="text"
+        placeholder="Search token, customer, mobile, vehicle number..."
+        [value]="searchVehicle()"
+        (input)="onSearchChange($any($event.target).value)"
+      />
+      @if (searchVehicle()) {
+        <button class="search-box__clear" (click)="clearSearch()" title="Clear search">
+          <span class="material-icons">close</span>
+        </button>
+      }
+    </div>
+
+    <div class="filter-dropdown-group date-range-group">
+      <label>
+        <span class="material-icons">date_range</span>
+        <span>From:</span>
+      </label>
+      <input
+        type="date"
+        class="date-input"
+        [value]="startDate()"
+        (input)="onStartDateInput($any($event.target).value)" (change)="onStartDateChange($any($event.target).value)"
+        title="From Date (e.g. 2026-11-10)"
+      />
+      <span class="date-sep">&ndash;</span>
+      <label>
+        <span>To:</span>
+      </label>
+      <input
+        type="date"
+        class="date-input"
+        [value]="endDate()"
+        (input)="onEndDateInput($any($event.target).value)" (change)="onEndDateChange($any($event.target).value)"
+        title="To Date (e.g. 2026-12-23)"
+      />
+      @if (startDate() || endDate()) {
+        <button class="btn-clear-date" (click)="clearDateFilter()" title="Clear date filter">
+          <span class="material-icons">close</span>
+        </button>
+      }
+    </div>
+
+    <div class="filter-dropdown-group">
+      <label>
+        <span class="material-icons">commute</span>
+        <span>Vehicle:</span>
+      </label>
+      <select [value]="selectedVehicleType()" (change)="onVehicleTypeChange($any($event.target).value)">
+        @for (v of vehicleTypesList; track v.type) {
+          <option [value]="v.type">{{ v.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-dropdown-group">
+      <label>
+        <span class="material-icons">card_membership</span>
+        <span>Package:</span>
+      </label>
+      <select [value]="selectedPackageType()" (change)="onPackageTypeChange($any($event.target).value)">
+        @for (p of packageTypesList; track p.type) {
+          <option [value]="p.type">{{ p.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-dropdown-group">
+      <label>
+        <span class="material-icons">local_parking</span>
+        <span>Status:</span>
+      </label>
+      <select [value]="selectedStatus()" (change)="onStatusChange($any($event.target).value)">
+        @for (st of statusTypesList; track st.type) {
+          <option [value]="st.type">{{ st.label }}</option>
+        }
+      </select>
+    </div>
+
+    <button class="btn btn--reset" (click)="resetFilters()" title="Reset all filters to default view">
+      <span class="material-icons">refresh</span>
+      <span>Reset All</span>
+    </button>
+
+    <button class="btn btn--print" (click)="printRecords()" title="Print filtered records audit copy">
+      <span class="material-icons">print</span>
+      <span>Print Records</span>
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-card__header">
+      <div class="table-card__title">
+        <span class="material-icons">receipt_long</span>
+        <h3>Records List ({{ displayTotal() }} found)</h3>
+        @if (isTodayView()) {
+          <span class="view-mode-tag">Today's View</span>
+        } @else if (isFilterActive()) {
+          <span class="view-mode-tag view-mode-tag--filtered">Filtered View</span>
+        } @else {
+          <span class="view-mode-tag">All Records</span>
+        }
+      </div>
+      <div class="active-filter-chips">
+        @if (startDate() && endDate()) {
+          <span class="chip chip--green">Date: {{ startDate() }} to {{ endDate() }}</span>
+        } @else if (startDate()) {
+          <span class="chip chip--green">Date: {{ startDate() }} onwards</span>
+        } @else if (endDate()) {
+          <span class="chip chip--green">Date: up to {{ endDate() }}</span>
+        }
+        @if (selectedVehicleType() !== 'all') {
+          <span class="chip chip--blue">Vehicle: {{ selectedVehicleType() }}</span>
+        }
+        @if (selectedPackageType() !== 'all') {
+          <span class="chip chip--purple">Package: {{ selectedPackageType() }}</span>
+        }
+        @if (selectedStatus() !== 'all') {
+          <span class="chip chip--green">Status: {{ selectedStatus() }}</span>
+        }
+        @if (searchVehicle()) {
+          <span class="chip chip--amber">Search: "{{ searchVehicle() }}"</span>
+        }
+        @if (loading()) {
+          <span class="chip chip--blue">Loading...</span>
+        }
+        <button type="button" class="btn-print-action" (click)="printRecords()" title="Print filtered records">
+          <span class="material-icons">print</span>
+          <span>Print ({{ displayTotal() }})</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="records-table">
+        <thead>
+          <tr>
+            <th class="text-center">Serial</th>
+            <th>Token ID</th>
+            <th>Customer Details</th>
+            <th>Vehicle Type</th>
+            <th>Vehicle Number</th>
+            <th class="text-center">Floor, Zone &amp; Slot</th>
+            <th>Date &amp; Time</th>
+            <th class="text-center">Package</th>
+            <th>Amount (BDT)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rec of pagedRecords(); track rec.id) {
+            <tr>
+              <td class="text-center">
+                <strong class="serial-badge">#{{ rec.serialNo < 10 ? '0' + rec.serialNo : rec.serialNo }}</strong>
+              </td>
+              <td>
+                <span class="token-code">{{ rec.token }}</span>
+              </td>
+              <td>
+                <div class="member-cell">
+                  <strong class="member-name">{{ rec.memberName }}</strong>
+                  <span class="member-phone">{{ rec.phone }}</span>
+                </div>
+              </td>
+              <td>
+                <span
+                  class="vtype-pill"
+                  [class.vtype-pill--car]="rec.vehicleType === 'Car'"
+                  [class.vtype-pill--bike]="rec.vehicleType === 'Bike'"
+                  [class.vtype-pill--bus]="rec.vehicleType === 'Bus'"
+                  [class.vtype-pill--cycle]="rec.vehicleType === 'Cycle'"
+                  [class.vtype-pill--truck]="rec.vehicleType === 'Truck'"
+                  [class.vtype-pill--pickup]="rec.vehicleType === 'Pickup'"
+                  [class.vtype-pill--microbus]="rec.vehicleType === 'Microbus'"
+                  [class.vtype-pill--cng]="rec.vehicleType === 'CNG'"
+                  [class.vtype-pill--ambulance]="rec.vehicleType === 'Ambulance'"
+                  [class.vtype-pill--van]="rec.vehicleType === 'Van'"
+                >
+                  <span class="material-icons">{{ getVehicleIcon(rec.vehicleType) }}</span>
+                  <span>{{ rec.vehicleType }}</span>
+                </span>
+              </td>
+              <td>
+                <span class="vehicle-plate">{{ rec.vehicleNumber }}</span>
+              </td>
+              <td class="text-center">
+                <div class="fzs-box">
+                  <span class="fzs-box__floor">
+                    <span class="material-icons">layers</span>
+                    {{ getFloorFromSlot(rec.slot, rec.floorName) }}
+                  </span>
+                  <div class="fzs-box__bottom">
+                    <span class="fzs-box__zone">{{ getZoneFromSlot(rec.slot, rec.zoneName) }}</span>
+                    <span class="fzs-box__slot">{{ rec.slot }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="datetime-cell">
+                  <span class="date-text">{{ rec.date }}</span>
+                  <span class="time-text">{{ rec.time }}</span>
+                </div>
+              </td>
+              <td class="text-center">
+                <span
+                  class="pkg-badge"
+                  [class.pkg-badge--daily]="rec.packageType === 'Daily Pass'"
+                  [class.pkg-badge--monthly]="rec.packageType === 'Monthly Pass'"
+                >
+                  <span class="material-icons">
+                    {{ rec.packageType === 'Daily Pass' ? 'today' : 'card_membership' }}
+                  </span>
+                  <span>{{ rec.packageType }}</span>
+                </span>
+              </td>
+              <td>
+                <span class="amount-text">৳{{ rec.amount.toLocaleString() }}</span>
+              </td>
+              <td>
+                <span
+                  class="status-pill"
+                  [class.status-pill--parked]="rec.status === 'Parked'"
+                  [class.status-pill--exited]="rec.status === 'Exited'"
+                >
+                  <span class="dot"></span>
+                  <span>{{ rec.status }}</span>
+                </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10">
+                <div class="empty-state">
+                  <span class="material-icons">search_off</span>
+                  <h3>No Records Found</h3>
+                  <p>No parking logs matched the current date range, vehicle type, package, or search query.</p>
+                  <button class="btn btn--primary" (click)="resetFilters()">
+                    <span class="material-icons">refresh</span>
+                    <span>Reset to Today's Records</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (displayTotal() > 0) {
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          Showing <strong>{{ pagedStartRecord() }}</strong> to <strong>{{ pagedEndRecord() }}</strong> of <strong>{{ displayTotal() }}</strong> records
+        </div>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-nav-btn"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            <span class="material-icons">chevron_left</span>
+            <span>Previous</span>
+          </button>
+
+          <div class="page-numbers">
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="page-number-btn"
+                [class.page-number-btn--active]="p === currentPage()"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="page-nav-btn"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            <span>Next</span>
+            <span class="material-icons">chevron_right</span>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="records-print-document">
+    <div class="print-doc-header">
+      <div class="print-brand">
+        <h2>Smart Parking Management System</h2>
+        <p class="print-doc-title">Vehicle Parking Records &amp; Gate Audit Report</p>
+      </div>
+      <div class="print-meta-block">
+        <div><strong>Print Date:</strong> {{ currentPrintDate() }}</div>
+        <div><strong>Generated By:</strong> {{ currentUser()?.name }} ({{ currentUser()?.role }})</div>
+      </div>
+    </div>
+
+    <div class="print-filter-summary">
+      <div class="print-filter-col">
+        <span><strong>Date Range:</strong> {{ startDate() && endDate() ? (startDate() + ' to ' + endDate()) : (startDate() ? (startDate() + ' onwards') : (endDate() ? ('up to ' + endDate()) : 'All Dates')) }}</span>
+        <span><strong>Vehicle Type:</strong> {{ selectedVehicleType() === 'all' ? 'All Vehicles' : selectedVehicleType() }}</span>
+      </div>
+      <div class="print-filter-col">
+        <span><strong>Package Type:</strong> {{ selectedPackageType() === 'all' ? 'All Packages' : selectedPackageType() }}</span>
+        <span><strong>Status:</strong> {{ selectedStatus() === 'all' ? 'All Status' : selectedStatus() }}</span>
+        <span><strong>Search Query:</strong> {{ searchVehicle().trim() ? ('"' + searchVehicle().trim() + '"') : 'None (All)' }}</span>
+      </div>
+      <div class="print-filter-col print-filter-col--stats">
+        <span><strong>Total Filtered Records:</strong> {{ displayTotal() }} entries</span>
+        <span><strong>Total Collection (Daily + Monthly):</strong> {{ filteredCollectionFormatted() }}</span>
+      </div>
+    </div>
+
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th style="width: 32px; text-align: center;">SL</th>
+          <th style="width: 75px;">Token ID</th>
+          <th style="width: 110px;">Customer Details</th>
+          <th style="width: 90px;">Phone</th>
+          <th style="width: 70px;">Vehicle Type</th>
+          <th style="width: 105px;">Vehicle Number</th>
+          <th style="width: 45px; text-align: center;">Slot</th>
+          <th style="width: 75px;">Date</th>
+          <th style="width: 60px;">Time</th>
+          <th style="width: 80px; text-align: center;">Package</th>
+          <th style="width: 55px; text-align: right;">Amount</th>
+          <th style="width: 60px; text-align: center;">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (rec of filteredRecords(); track rec.id; let idx = $index) {
+          <tr>
+            <td style="text-align: center;">#{{ idx + 1 < 10 ? '0' + (idx + 1) : (idx + 1) }}</td>
+            <td>{{ rec.token }}</td>
+            <td>{{ rec.memberName }}</td>
+            <td>{{ rec.phone }}</td>
+            <td>{{ rec.vehicleType }}</td>
+            <td><strong>{{ rec.vehicleNumber }}</strong></td>
+            <td style="text-align: center;"><strong>{{ rec.slot }}</strong></td>
+            <td>{{ rec.date }}</td>
+            <td>{{ rec.time }}</td>
+            <td style="text-align: center;">{{ rec.packageType }}</td>
+            <td style="text-align: right;">৳{{ rec.amount.toLocaleString() }}</td>
+            <td style="text-align: center;">
+              <span [class.print-status--parked]="rec.status === 'Parked'" [class.print-status--exited]="rec.status === 'Exited'">
+                {{ rec.status }}
+              </span>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="12" style="text-align: center; padding: 20px;">
+              No records found matching the applied filters.
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="10" style="text-align: right; font-weight: bold;">Total Collection (Daily + Monthly Passes):</td>
+          <td style="text-align: right; font-weight: bold;">{{ filteredCollectionFormatted() }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="print-doc-footer">
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <span>Gate Operator / Security Guard</span>
+      </div>
+      <div class="sig-block">
+        <div class="sig-line"></div>
+        <span>Authorized Signature / Building Manager</span>
+      </div>
+    </div>
+  </div>
+</div>
